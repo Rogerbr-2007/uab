@@ -15,7 +15,7 @@ body{margin:0;background:#f3f7f4}
 #cfg{max-width:480px;margin:0 auto;padding:48px 22px;color:#1f1f1f;font:15px Roboto,system-ui,Arial,sans-serif}
 #cfg .lg{width:64px;height:64px;border-radius:20px;background:#0b7a4b;color:#fff;font:700 30px Roboto,Arial;display:grid;place-items:center}
 #cfg h1{font-weight:400;font-size:26px;margin:20px 0 6px}#cfg p{color:#5f6368;line-height:1.5}
-#cfg textarea{width:100%;box-sizing:border-box;font:14px monospace;border:1px solid #dadce0;border-radius:12px;padding:12px;min-height:96px}
+#cfg textarea{width:100%;box-sizing:border-box;font:14px monospace;border:1px solid #dadce0;border-radius:12px;padding:12px}
 #cfg button{margin-top:12px;font:500 15px Roboto,Arial;border:0;border-radius:999px;padding:12px 24px;background:#0b7a4b;color:#fff}
 #cfg .er{color:#c5221f}
 .ld{position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#0b7a4b 30%,transparent 30%);background-size:200% 100%;animation:ld 1s linear infinite;z-index:40}
@@ -865,7 +865,7 @@ function post(body, ms){
 }
 function errorPantalla(e) {
   var why = !navigator.onLine ? 'No tens connexió a internet.' :
-    e && e.name === 'AbortError' ? 'L\'script ha trigat massa a respondre (més de 45 s).' :
+    e && e.name === 'AbortError' ? 'L\'script ha trigat massa a respondre (més de 2 minuts).' :
     e && e.message === 'nojson' ? (/accounts\.google|ServiceLogin|Sign in|Inicia la sessió/i.test(e.txt || '') ? 'Google demana iniciar sessió: la implementació no està oberta a «Qualsevol».' : 'L\'script ha respost amb un error' + (e.status ? ' (codi ' + e.status + ')' : '') + '.') :
     'No s\'ha pogut connectar amb l\'script.';
   if (document.querySelector('.ap-pn')) { var o = document.querySelector('[data-off]'); if (o) o.innerHTML = '<div class="ap-bn">' + escH(why) + ' Mostro les últimes dades.</div>'; return; }
@@ -909,21 +909,37 @@ var carregant = false, ultim = 0;
 function carrega(forca) {
   if (carregant || !URLA || !CLAU) return; if (forca !== true && Date.now() - ultim < 60000) return; carregant = true; ultim = Date.now();
   var ld = document.createElement('div'); ld.className = 'ld'; document.body.appendChild(ld);
-  post({k: CLAU, f: 'dades'}).then(function(j){
+  post({k: CLAU, f: 'dades'}, 120000).then(function(j){
     if (j.error) { if (j.error === 'clau') { ['uab_k','uab_d'].forEach(L.del); CLAU = null; config('La clau ja no és vàlida. Executa enllacApp a l\'script i enganxa l\'enllaç nou.'); } return; }
     L.set('uab_d', JSON.stringify(j)); pinta(j); if (cua().length) buidaCua();
   }).catch(function(e){ errorPantalla(e); }).then(function(){ carregant = false; ld.remove(); });
 }
 function config(err) {
   document.getElementById('st').textContent = '';
-  document.getElementById('app').innerHTML = '<div id="cfg"><img src="icon-192.png" alt="" width="64" height="64" style="border-radius:20px"><h1>Uni · UAB automàtic</h1><p>Enganxa l\'enllaç que et dona la funció <b>enllacApp</b> de l\'script. Només cal fer-ho un cop: després l\'enllaç es guarda només en aquest mòbil.</p>' +
-    (err ? '<p class="er">' + escH(err) + '</p>' : '') + '<textarea id="u" placeholder="https://script.google.com/macros/s/…/exec?k=…" autocomplete="off" spellcheck="false"></textarea><button id="ok">Desa</button></div>';
+  document.getElementById('app').innerHTML = '<div id="cfg"><img src="icon-192.png" alt="" width="64" height="64" style="border-radius:20px"><h1>Uni · UAB automàtic</h1>' +
+    '<p><b>1. Adreça de l\'aplicació web.</b> A l\'script: Implementar → Gestionar implementaciones → la teva aplicació web → URL (botó Copiar). Acaba en <b>/exec</b>.</p>' +
+    '<textarea id="u" rows="3" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></textarea>' +
+    '<p><b>2. Clau.</b> La que surt a <b>enllacApp</b> (48 lletres i números). Si a dalt has enganxat l\'adreça amb ?k=, deixa-ho buit.</p>' +
+    '<textarea id="k" rows="2" placeholder="La clau" autocomplete="off" spellcheck="false"></textarea>' +
+    (err ? '<p class="er">' + escH(err) + '</p>' : '') + '<button id="ok">Prova i desa</button><p id="pr" style="font-size:14px"></p></div>';
   document.getElementById('ok').onclick = function(){
-    var v = document.getElementById('u').value.trim(), m = v.match(/^(https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec)\?k=([A-Za-z0-9]{32,})$/);
-    if (!m) { config('L\'enllaç ha de ser el de enllacApp: comença per https://script.google.com/macros/s/ i acaba amb ?k= i la clau.'); return; }
-    L.set('uab_url', m[1]); L.set('uab_k', m[2]); URLA = m[1]; CLAU = m[2];
-    try { history.replaceState(null, '', location.pathname); } catch (e) {}
-    carrega();
+    var v = (document.getElementById('u').value + ' ' + document.getElementById('k').value).replace(/\s+/g, ' ');
+    var id = v.replace(/\s+/g, '').match(/script\.google\.com\/(?:a\/[^\/]+\/)?macros\/(?:u\/\d+\/)?s\/([A-Za-z0-9_-]{20,})\/(exec|dev)/);
+    var k = v.match(/[?&]k=([A-Za-z0-9]{32,})/) || v.match(/(?:^|\s)([A-Za-z0-9]{40,64})(?:\s|$)/);
+    if (!id) { config('No hi trobo l\'adreça: ha de contenir script.google.com/macros/s/…/exec.'); return; }
+    if (id[2] === 'dev') { config('Aquesta adreça acaba en /dev i només funciona dins l\'editor. Copia la de Gestionar implementaciones (acaba en /exec).'); return; }
+    if (!k) { config('No hi trobo la clau: són 48 lletres i números (surt a enllacApp i al full, fila «Clau de l\'app»).'); return; }
+    URLA = 'https://script.google.com/macros/s/' + id[1] + '/exec'; CLAU = k[1];
+    var pr = document.getElementById('pr'), bt = document.getElementById('ok'); bt.disabled = true;
+    pr.textContent = 'Provant la connexió… la primera vegada pot trigar fins a un minut.';
+    post({k: CLAU, f: 'dades'}, 120000).then(function(j){
+      if (j.error === 'clau') { bt.disabled = false; pr.innerHTML = '<span class="er">L\'adreça és correcta però la clau no. Torna-la a copiar d\'enllacApp o del full.</span>'; return; }
+      if (j.error) { bt.disabled = false; pr.innerHTML = '<span class="er">L\'script ha respost: ' + escH(j.error) + '</span>'; return; }
+      L.set('uab_url', URLA); L.set('uab_k', CLAU); L.set('uab_d', JSON.stringify(j)); ultim = Date.now();
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
+      pinta(j);
+    }).catch(function(e){ bt.disabled = false; var why = e && e.message === 'nojson' ? (/accounts\.google|ServiceLogin|Sign in|Inicia|Iniciar sesión/i.test(e.txt || '') ? 'Google demana iniciar sessió: a Gestionar implementaciones posa «Quién tiene acceso: Cualquier usuario» i fes Nueva versión.' : /no se encontr|not found|función|function/i.test(e.txt || '') ? 'Aquesta adreça no és la de la implementació actual. Copia-la de nou de Gestionar implementaciones.' : 'L\'script ha respost amb un error (codi ' + (e.status || '?') + ').') : e && e.name === 'AbortError' ? 'Ha trigat més de 2 minuts. Executa provaApp a l\'script i torna-ho a provar.' : 'No s\'ha pogut connectar. Comprova l\'adreça i la connexió.';
+      pr.innerHTML = '<span class="er">' + escH(why) + '</span>'; });
   };
 }
 if (!URLA || !CLAU) config();
