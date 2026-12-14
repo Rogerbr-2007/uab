@@ -763,6 +763,7 @@ function appClient() {
     if (c.dataset && c.dataset.pausa !== undefined && c.value) { var p = c.value.split('-'); tuRun('opcio', ['Pausa dels avisos fins', p[2] + '/' + p[1] + '/' + p[0]], function () { toast('Avisos en pausa fins al ' + p[2] + '/' + p[1]); if (window.apRecarrega) setTimeout(window.apRecarrega, 400); }); return; }
     if (c.name === 'k') { var f = c.form; f.hr.style.display = c.value === 'e' ? '' : 'none'; f.t.placeholder = c.value === 'e' ? 'Què és? (prova: «reunió grup IE dc»)' : 'Què has de fer? (prova: «ie esborrany dijous»)'; return; }
     if (c.name === 'dt' && c.value) { $$('input[name=q]', c.form).forEach(function (x) { x.checked = false; }); }
+    if (c.form && c.form.matches && c.form.matches('[data-add]')) previa(c.form);
     if (!c.dataset || !c.dataset.id || c.type !== 'checkbox') return;
     if (c.checked) completa(c.dataset.id);
   });
@@ -770,26 +771,35 @@ function appClient() {
   var DIES = { 'dl': 1, 'dilluns': 1, 'dt': 2, 'dimarts': 2, 'dc': 3, 'dimecres': 3, 'dj': 4, 'dijous': 4, 'dv': 5, 'divendres': 5, 'ds': 6, 'dissabte': 6, 'dg': 0, 'diumenge': 0 };
   var SIG = []; $$('[data-fv^="s:"]').forEach(function (b) { SIG.push(b.dataset.fv.slice(2)); }); (MT.dataset.sig ? MT.dataset.sig.split(',') : []).forEach(function (s) { if (SIG.indexOf(s) < 0) SIG.push(s); });
   function ymdD(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  var MESOS = { gener: 1, gen: 1, febrer: 2, feb: 2, febr: 2, 'març': 3, marc: 3, mar: 3, abril: 4, abr: 4, maig: 5, juny: 6, jun: 6, juliol: 7, jul: 7, agost: 8, ag: 8, ago: 8, setembre: 9, set: 9, octubre: 10, oct: 10, novembre: 11, nov: 11, desembre: 12, des: 12 };
+  function futura(dia, mes, any) { var ara = new Date(), y = any || ara.getFullYear(), c = new Date(y, mes - 1, dia); if (!any && c < new Date(ara.getFullYear(), ara.getMonth(), ara.getDate())) c.setFullYear(y + 1); return c.getMonth() === mes - 1 ? ymdD(c) : ''; }
   function entén(txt) {
-    var t = ' ' + txt.trim() + ' ', data = '', hora = '', m;
-    m = t.match(/\s(avui|demà|dema|passat demà)\s/i); if (m) { var k = m[1].toLowerCase(), d = new Date(); d.setDate(d.getDate() + (k === 'avui' ? 0 : /passat/.test(k) ? 2 : 1)); data = ymdD(d); t = t.replace(m[0], ' '); }
-    if (!data) { m = t.match(/\s(dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge|dl|dt|dc|dj|dv|ds|dg)\s/i); if (m) { var w = DIES[m[1].toLowerCase()], d2 = new Date(), dd = (w - d2.getDay() + 7) % 7 || 7; d2.setDate(d2.getDate() + dd); data = ymdD(d2); t = t.replace(m[0], ' '); } }
-    if (!data) { m = t.match(/\s(\d{1,2})\/(\d{1,2})\s/); if (m) { var d3 = new Date(), y = d3.getFullYear(), c = new Date(y, +m[2] - 1, +m[1]); if (c < d3) c.setFullYear(y + 1); data = ymdD(c); t = t.replace(m[0], ' '); } }
-    m = t.match(/\s(?:a les\s)?(\d{1,2})(?:[:.](\d{2})|h)\s/i); if (m) { hora = ('0' + m[1]).slice(-2) + ':' + (m[2] || '00'); t = t.replace(m[0], ' '); }
+    var t = ' ' + txt.trim() + ' ', data = '', hora = '', m, PRE = '(?:\\s(?:per al|per a|pel|per el|el|al|a|abans del|abans de|fins al|fins el))?';
+    // «15 de gener», «15 gener», «el 15 d'abril», «pel 3 de març de 2027»
+    m = t.match(new RegExp(PRE + "\\s(\\d{1,2})(?:\\s+de|\\s+d'|\\s+d’|\\s)\\s*(" + Object.keys(MESOS).sort(function (x, y) { return y.length - x.length; }).join('|') + ")\\.?(?:\\s+(?:de\\s+)?(\\d{4}))?(?=\\s)", 'i'));
+    if (m) { data = futura(+m[1], MESOS[m[2].toLowerCase()], m[3] ? +m[3] : 0); if (data) t = t.replace(m[0], ' '); }
+    if (!data) { m = t.match(new RegExp(PRE + '\\s(\\d{1,2})[\\/.-](\\d{1,2})(?:[\\/.-](\\d{2,4}))?(?=\\s)')); if (m) { var yy = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : 0; data = futura(+m[1], +m[2], yy); if (data) t = t.replace(m[0], ' '); } }
+    if (!data) { m = t.match(new RegExp(PRE + '\\s(avui|demà|dema|passat demà|passat dema)(?=\\s)', 'i')); if (m) { var k = m[1].toLowerCase(), d = new Date(); d.setDate(d.getDate() + (k === 'avui' ? 0 : /passat/.test(k) ? 2 : 1)); data = ymdD(d); t = t.replace(m[0], ' '); } }
+    if (!data) { m = t.match(new RegExp(PRE + '\\s(dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge|dl|dt|dc|dj|dv|ds|dg)(?:\\s+que\\s+ve|\\s+vinent)?(?=\\s)', 'i')); if (m) { var w = DIES[m[1].toLowerCase()], d2 = new Date(), dd = (w - d2.getDay() + 7) % 7 || 7; d2.setDate(d2.getDate() + dd); data = ymdD(d2); t = t.replace(m[0], ' '); } }
+    m = t.match(/\s(?:a les\s|a la\s)?(\d{1,2})(?:[:.](\d{2})|h|\s?h)(?=\s)/i); if (m && +m[1] < 24) { hora = ('0' + m[1]).slice(-2) + ':' + (m[2] || '00'); t = t.replace(m[0], ' '); }
     t = t.trim().replace(/\s+/g, ' ');
     var p = t.split(' '), s0 = (p[0] || '').toUpperCase().replace(/[^A-Z]/g, '');
     if (p.length > 1 && SIG.indexOf(s0) >= 0) t = s0 + ' · ' + p.slice(1).join(' ').replace(/^./, function (x) { return x.toUpperCase(); });
     else t = t.replace(/^./, function (x) { return x.toUpperCase(); });
     return { t: t, data: data, hora: hora };
   }
+  // La data que es farà servir de veritat (escrita, triada al calendari o el botó)
+  function dataFinal(f, r) { if (r.data) return r.data; if (f.dt && f.dt.value) return f.dt.value; var q = (f.querySelector('input[name=q]:checked') || {}).value; return q === '' || q == null ? '' : ymdD(new Date(Date.now() + (+q) * 864e5)); }
+  function previa(f) { var inp = f.t, pre = f.querySelector('[data-pre]'); if (!inp.value.trim()) { pre.textContent = ''; return; } var r = entén(inp.value), dt = dataFinal(f, r), DS = ['dg', 'dl', 'dt', 'dc', 'dj', 'dv', 'ds'];
+    pre.textContent = '→ ' + r.t + ' · ' + (dt ? DS[new Date(dt + 'T12:00:00').getDay()] + ' ' + dt.slice(8) + '/' + dt.slice(5, 7) + (dt.slice(0, 4) !== String(new Date().getFullYear()) ? '/' + dt.slice(2, 4) : '') : 'sense data') + (r.hora ? ' · ' + r.hora : '') + (r.data ? '' : dt ? ' (botó)' : ''); }
   R.addEventListener('input', function (e) {
-    if (e.target.name === 't' && e.target.form && e.target.form.matches('[data-add]')) { var r = entén(e.target.value), pre = e.target.form.querySelector('[data-pre]'); pre.textContent = e.target.value.trim() ? '→ ' + r.t + (r.data ? ' · ' + r.data.slice(8) + '/' + r.data.slice(5, 7) : '') + (r.hora ? ' · ' + r.hora : '') : ''; }
+    if (e.target.form && e.target.form.matches('[data-add]')) previa(e.target.form);
     if (e.target.matches('[data-cerca]')) cerca(e.target.value);
   });
   R.addEventListener('submit', function (e) {
     var f = e.target; if (!f.matches('[data-add]')) return; e.preventDefault();
     var r = entén(f.t.value); if (!r.t) return; var esdev = (f.querySelector('input[name=k]:checked') || {}).value === 'e';
-    var q = (f.querySelector('input[name=q]:checked') || {}).value, data = r.data || f.dt.value || (q === '' || q == null ? '' : ymdD(new Date(Date.now() + (+q) * 864e5)));
+    var data = dataFinal(f, r);
     var bt = f.querySelector('button'); bt.disabled = true;
     var ok = function (x) { bt.disabled = false; f.t.value = ''; f.dt.value = ''; f.querySelector('[data-pre]').textContent = ''; vib(); toast(esdev ? 'Esdeveniment afegit al calendari' : 'Tasca afegida');
       if (!esdev && x) { var s = $('[data-noves]'); s.style.display = ''; s.insertAdjacentHTML('beforeend', '<div class="ap-tw"><div class="ap-t"><input type="checkbox" data-id="' + esc(x.id) + '"><span class="x"><b>' + esc(x.titol) + '</b><small>' + esc(x.nota) + '</small></span></div></div>'); } };
