@@ -857,16 +857,34 @@ function appClient() {
 <script>
 var L = {get:function(k){try{return localStorage.getItem(k)}catch(e){return null}}, set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
 var URLA = L.get('uab_url'), CLAU = L.get('uab_k');
-function post(body){ return fetch(URLA, {method:'POST', body: JSON.stringify(body), credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer'}).then(function(r){return r.json()}); }
+function post(body, ms){
+  var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function(){ ctl.abort(); }, ms || 45000) : null;
+  return fetch(URLA, {method:'POST', body: JSON.stringify(body), credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer', signal: ctl ? ctl.signal : undefined})
+    .then(function(r){ return r.text().then(function(t){ if (tm) clearTimeout(tm); try { return JSON.parse(t); } catch (e) { var er = new Error('nojson'); er.status = r.status; er.txt = t.slice(0, 300); throw er; } }); })
+    .catch(function(e){ if (tm) clearTimeout(tm); throw e; });
+}
+function errorPantalla(e) {
+  var why = !navigator.onLine ? 'No tens connexió a internet.' :
+    e && e.name === 'AbortError' ? 'L\'script ha trigat massa a respondre (més de 45 s).' :
+    e && e.message === 'nojson' ? (/accounts\.google|ServiceLogin|Sign in|Inicia la sessió/i.test(e.txt || '') ? 'Google demana iniciar sessió: la implementació no està oberta a «Qualsevol».' : 'L\'script ha respost amb un error' + (e.status ? ' (codi ' + e.status + ')' : '') + '.') :
+    'No s\'ha pogut connectar amb l\'script.';
+  if (document.querySelector('.ap-pn')) { var o = document.querySelector('[data-off]'); if (o) o.innerHTML = '<div class="ap-bn">' + escH(why) + ' Mostro les últimes dades.</div>'; return; }
+  document.getElementById('st').textContent = '';
+  document.getElementById('app').innerHTML = '<div id="cfg"><img src="icon-192.png" alt="" width="64" height="64" style="border-radius:20px"><h1>No s\'ha pogut obrir</h1><p class="er">' + escH(why) + '</p>' +
+    '<p>Comprova a l\'script:</p><ol style="color:#5f6368;line-height:1.6;padding-left:1.2em"><li>Has executat <b>actualitza</b> amb el codi nou.</li><li><b>Implementa → Gestiona les implementacions</b> → llapis → <b>Versió nova</b>, amb <b>Qui hi té accés: Qualsevol</b>.</li><li>Executa <b>provaApp</b>: et diu si hi ha cap error i quant triga.</li></ol>' +
+    '<button id="re">Torna-ho a provar</button> <button id="cl" style="background:#fff;color:#0b7a4b;border:1px solid #dadce0">Canvia l\'enllaç</button></div>';
+  document.getElementById('re').onclick = function(){ location.reload(); };
+  document.getElementById('cl').onclick = function(){ ['uab_url','uab_k','uab_d'].forEach(L.del); location.reload(); };
+}
 // L5: sense cobertura, les accions es guarden i s'envien soles quan torna la connexió
 var CUA_OK = { completaTasca: 1, desfes: 1, ajorna: 1, entregada: 1, afegeixTasca: 1, editaTasca: 1 };
 function cua() { try { return JSON.parse(L.get('uab_q') || '[]'); } catch (e) { return []; } }
 function buidaCua() {
   var q = cua(); if (!q.length || !navigator.onLine) return;
-  var x = q[0]; post({k: CLAU, f: x.f, a: x.a}).then(function(r){ if (r.error === 'clau') return; var r2 = cua(); r2.shift(); L.set('uab_q', JSON.stringify(r2)); if (r2.length) buidaCua(); else carrega(); }).catch(function(){});
+  var x = q[0]; post({k: CLAU, f: x.f, a: x.a}).then(function(r){ if (r.error === 'clau') return; var r2 = cua(); r2.shift(); L.set('uab_q', JSON.stringify(r2)); if (r2.length) buidaCua(); else carrega(true); }).catch(function(){});
 }
 function tuRun(f, a, ok, ko) {
-  post({k: CLAU, f: f, a: a}).then(function(r){ if (r.error) throw r.error; if (ok) ok(r.ok); setTimeout(carrega, 2500); }).catch(function(err){
+  post({k: CLAU, f: f, a: a}).then(function(r){ if (r.error) throw r.error; if (ok) ok(r.ok); setTimeout(function(){ carrega(true); }, 2500); }).catch(function(err){
     if (!navigator.onLine && CUA_OK[f]) { var q = cua(); q.push({f: f, a: a}); L.set('uab_q', JSON.stringify(q.slice(-50))); if (ok) ok(f === 'afegeixTasca' ? {id: 'q' + Date.now(), titol: a[0], nota: 'S\'enviarà quan tinguis connexió'} : true); var o = document.querySelector('[data-off]'); if (o) o.innerHTML = '<div class="ap-bn">Sense connexió · ' + q.length + (q.length === 1 ? ' canvi pendent' : ' canvis pendents') + ' d\'enviar</div>'; return; }
     if (ko) ko();
   });
@@ -886,15 +904,15 @@ function pinta(j) {
   var cf = document.querySelector('[data-cf]');
   if (cf) cf.onclick = function(){ if (!cf.dataset.s) { cf.dataset.s = '1'; cf.textContent = 'Toca un altre cop per esborrar-ho'; return; } ['uab_url','uab_k','uab_d'].forEach(L.del); try { caches.keys().then(function(k){ k.forEach(function(n){ caches.delete(n); }); }); } catch(e) {} location.replace(location.pathname); };
 }
-window.apRecarrega = function(){ carrega(); };
-var carregant = false;
-function carrega() {
-  if (carregant || !URLA || !CLAU) return; carregant = true;
+window.apRecarrega = function(){ carrega(true); };
+var carregant = false, ultim = 0;
+function carrega(forca) {
+  if (carregant || !URLA || !CLAU) return; if (forca !== true && Date.now() - ultim < 60000) return; carregant = true; ultim = Date.now();
   var ld = document.createElement('div'); ld.className = 'ld'; document.body.appendChild(ld);
   post({k: CLAU, f: 'dades'}).then(function(j){
     if (j.error) { if (j.error === 'clau') { ['uab_k','uab_d'].forEach(L.del); CLAU = null; config('La clau ja no és vàlida. Executa enllacApp a l\'script i enganxa l\'enllaç nou.'); } return; }
     L.set('uab_d', JSON.stringify(j)); pinta(j); if (cua().length) buidaCua();
-  }).catch(function(){ var o = document.querySelector('[data-off]'); if (o) { var c = JSON.parse(L.get('uab_d') || '{}'); o.innerHTML = '<div class="ap-bn">Sense connexió · dades de les ' + escH(c.actualitzat || '?') + '</div>'; } }).then(function(){ carregant = false; ld.remove(); });
+  }).catch(function(e){ errorPantalla(e); }).then(function(){ carregant = false; ld.remove(); });
 }
 function config(err) {
   document.getElementById('st').textContent = '';
@@ -914,7 +932,7 @@ document.addEventListener('visibilitychange', function(){ if (!document.hidden) 
 (function(){ var y0 = null, ind = document.createElement('div'); ind.className = 'ptr'; ind.textContent = '↻'; document.body.appendChild(ind);
   document.addEventListener('touchstart', function(e){ y0 = window.scrollY <= 0 && !e.target.closest('.ap-sh,.ap-gr') ? e.touches[0].clientY : null; }, {passive:true});
   document.addEventListener('touchmove', function(e){ if (y0 === null) return; var dy = e.touches[0].clientY - y0; if (dy > 10) { ind.style.top = Math.min(dy - 48, 40) + 'px'; ind.style.transform = 'rotate(' + dy * 2 + 'deg)'; } }, {passive:true});
-  document.addEventListener('touchend', function(e){ if (y0 === null) return; var dy = e.changedTouches[0].clientY - y0; y0 = null; ind.style.top = '-48px'; if (dy > 90) carrega(); }, {passive:true});
+  document.addEventListener('touchend', function(e){ if (y0 === null) return; var dy = e.changedTouches[0].clientY - y0; y0 = null; ind.style.top = '-48px'; if (dy > 90) carrega(true); }, {passive:true});
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
