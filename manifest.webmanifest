@@ -1,6 +1,6 @@
 {
- "name": "Uni · UAB automàtic",
- "short_name": "Uni",
+ "name": "UniPla · UAB automàtic",
+ "short_name": "UniPla",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
@@ -76,6 +76,7 @@
  "share_target": {
   "action": "./",
   "method": "GET",
+  "enctype": "application/x-www-form-urlencoded",
   "params": {
    "title": "title",
    "text": "text",
