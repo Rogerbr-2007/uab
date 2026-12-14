@@ -1,0 +1,85 @@
+{
+ "name": "Uni · UAB automàtic",
+ "short_name": "Uni",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#bbd4b7",
+ "theme_color": "#0b7a4b",
+ "lang": "ca",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Afegeix una tasca",
+   "short_name": "Tasca",
+   "url": "./?a=nova",
+   "icons": [
+    {
+     "src": "sc-tasca.png",
+     "sizes": "96x96"
+    }
+   ]
+  },
+  {
+   "name": "Agenda d'avui",
+   "short_name": "Avui",
+   "url": "./?v=avui",
+   "icons": [
+    {
+     "src": "sc-setmana.png",
+     "sizes": "96x96"
+    }
+   ]
+  },
+  {
+   "name": "Agenda de la setmana",
+   "short_name": "Setmana",
+   "url": "./?v=2",
+   "icons": [
+    {
+     "src": "sc-setmana.png",
+     "sizes": "96x96"
+    }
+   ]
+  },
+  {
+   "name": "Entregues",
+   "short_name": "Entregues",
+   "url": "./?v=ent",
+   "icons": [
+    {
+     "src": "sc-tasca.png",
+     "sizes": "96x96"
+    }
+   ]
+  }
+ ],
+ "share_target": {
+  "action": "./",
+  "method": "GET",
+  "params": {
+   "title": "title",
+   "text": "text",
+   "url": "url"
+  }
+ }
+}
