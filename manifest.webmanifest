@@ -29,13 +29,14 @@
  ],
  "shortcuts": [
   {
-   "name": "Afegeix una tasca",
+   "name": "Tasca nova",
    "short_name": "Tasca",
    "url": "./?a=nova",
    "icons": [
     {
      "src": "sc-tasca.png",
-     "sizes": "96x96"
+     "sizes": "96x96",
+     "type": "image/png"
     }
    ]
   },
@@ -45,19 +46,9 @@
    "url": "./?v=avui",
    "icons": [
     {
-     "src": "sc-setmana.png",
-     "sizes": "96x96"
-    }
-   ]
-  },
-  {
-   "name": "Agenda de la setmana",
-   "short_name": "Setmana",
-   "url": "./?v=2",
-   "icons": [
-    {
-     "src": "sc-setmana.png",
-     "sizes": "96x96"
+     "src": "sc-agenda.png",
+     "sizes": "96x96",
+     "type": "image/png"
     }
    ]
   },
@@ -67,8 +58,21 @@
    "url": "./?v=ent",
    "icons": [
     {
-     "src": "sc-tasca.png",
-     "sizes": "96x96"
+     "src": "sc-entregues.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Proves del curs",
+   "short_name": "Proves",
+   "url": "./?v=proves",
+   "icons": [
+    {
+     "src": "sc-proves.png",
+     "sizes": "96x96",
+     "type": "image/png"
     }
    ]
   }
