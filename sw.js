@@ -1,4 +1,4 @@
-const C = 'uab-v44', F = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'sc-tasca.png', 'sc-agenda.png', 'sc-entregues.png', 'sc-proves.png', 'figtree-400.woff2', 'figtree-600.woff2'];
+const C = 'uab-v46', F = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'sc-tasca.png', 'sc-agenda.png', 'sc-entregues.png', 'sc-proves.png', 'figtree-400.woff2', 'figtree-600.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(F))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x !== 'uab-priv').map(x => caches.delete(x))))); self.clients.claim(); });
 // Només la pàgina de l'app; les dades sempre van a l'script
@@ -34,6 +34,14 @@ function crida(cfg, f, a, ms) {
 const mostra = (g, t, b, o) => self.registration.showNotification(t, Object.assign({ body: b, tag: g, renotify: true, icon: 'icon-192.png', badge: 'badge-96.png', lang: 'ca' }, o, { data: Object.assign({ g: g, t: Date.now(), v: '' }, o && o.data) }));
 const finestres = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
 const diu = m => finestres().then(l => l.forEach(w => w.postMessage(m)));
+// Un pas nou d'una entrega o prova treu l'avís d'abans de la mateixa cosa, també si anava amb d'altres: les altres s'hi queden, sense tornar a sonar
+async function treuVells(l) {
+  for (const n of await self.registration.getNotifications()) {
+    const d = n.data || {}; if (!Array.isArray(d.l)) continue; const ara = l.filter(x => x.g === d.g && x.tg && x.tg !== n.tag && Array.isArray(x.l)).flatMap(x => x.l.map(y => y.c)), q = d.l.filter(y => !y.c || !ara.includes(y.c));
+    if (q.length === d.l.length) continue; if (!q.length) { n.close(); continue; }
+    await mostra(n.tag, q.length === 1 ? q[0].t : q.length + (d.g === 'ent' ? ' entregues pendents' : ' proves a la vista'), q.length === 1 ? q[0].b : q.map(y => y.t + ' · ' + y.b.replace(/^Venç /, '')).join('\n'), { silent: true, renotify: false, data: Object.assign({}, d, { l: q }), actions: d.g === 'ent' && q.length === 1 && q[0].u ? ACC_ENT : [] });
+  }
+}
 const ACC_ENT = [{ action: 'ent', title: 'Entregada' }];
 async function toc() {
   let cfg = await llegeix('cfg'), r = null; const q = await llegeix('avq');
@@ -49,7 +57,8 @@ async function toc() {
     await mostra('res', 'UniPla', 'No queda res pendent.', { silent: true, renotify: false });
     await new Promise(ok => setTimeout(ok, 4000)); return self.registration.getNotifications({ tag: 'res' }).then(n => n.forEach(x => x.close()));
   }
-  for (const x of l) await mostra(x.g, x.t.slice(0, 160), String(x.b || '').slice(0, 900), { data: { v: String(x.v || ''), l: Array.isArray(x.l) ? x.l : null }, actions: x.g === 'ent' && x.l && x.l.length === 1 && x.l[0].u ? ACC_ENT : [] });
+  for (const x of l) await mostra(typeof x.tg === 'string' && x.tg ? x.tg.slice(0, 80) : x.g, x.t.slice(0, 160), String(x.b || '').slice(0, 900), { data: { g: x.g, v: String(x.v || ''), l: Array.isArray(x.l) ? x.l : null }, actions: x.g === 'ent' && x.l && x.l.length === 1 && x.l[0].u ? ACC_ENT : [] });
+  await treuVells(l);
   (await self.registration.getNotifications({ tag: 'gen' })).forEach(n => n.close());
   await desa('avq', r.ok.q);
   await crida(cfg, 'avisosOk', [cfg.d, r.ok.q, r.ok.pr ? 1 : 0], 15000).then(o => { if (o && o.ok && r.ok.pr) return diu({ ap: 'prova' }); }).catch(() => {});
@@ -61,8 +70,8 @@ self.addEventListener('push', e => { CUA_T = CUA_T.then(toc, toc); e.waitUntil(C
 async function marca(n, f) {
   const d = n.data || {}, x = d.l && d.l[0], cfg = await llegeix('cfg'); if (!x || !x.u || !cfg) return obre('ent');
   let r = null; try { r = await crida(cfg, f, [x.u], 25000); } catch (e) {}
-  if (!r || r.error) return mostra('ent', x.t, (f === 'entregada' ? 'No s\'ha pogut marcar com a entregada.' : 'No s\'ha pogut desfer.') + ' Cal obrir l\'app.', { data: d, actions: f === 'entregada' ? ACC_ENT : [] });
-  await mostra('ent', x.t, f === 'entregada' ? 'Marcada com a entregada.' : x.b, { silent: true, renotify: false, data: Object.assign({}, d, f === 'entregada' ? { g: 'fet' } : { g: 'ent' }), actions: f === 'entregada' ? [{ action: 'desfes', title: 'Desfés' }] : ACC_ENT });
+  if (!r || r.error) return mostra(n.tag || 'ent', x.t, (f === 'entregada' ? 'No s\'ha pogut marcar com a entregada.' : 'No s\'ha pogut desfer.') + ' Cal obrir l\'app.', { data: d, actions: f === 'entregada' ? ACC_ENT : [] });
+  await mostra(n.tag || 'ent', x.t, f === 'entregada' ? 'Marcada com a entregada.' : x.b, { silent: true, renotify: false, data: Object.assign({}, d, f === 'entregada' ? { g: 'fet' } : { g: 'ent' }), actions: f === 'entregada' ? [{ action: 'desfes', title: 'Desfés' }] : ACC_ENT });
   return diu({ ap: 'dades' });
 }
 async function obre(v) {
