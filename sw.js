@@ -1,10 +1,11 @@
-const C = 'uab-v40', F = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'sc-tasca.png', 'sc-agenda.png', 'sc-entregues.png', 'sc-proves.png', 'figtree-400.woff2', 'figtree-600.woff2'];
+const C = 'uab-v44', F = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'sc-tasca.png', 'sc-agenda.png', 'sc-entregues.png', 'sc-proves.png', 'figtree-400.woff2', 'figtree-600.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(F))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x !== 'uab-priv').map(x => caches.delete(x))))); self.clients.claim(); });
 // Només la pàgina de l'app; les dades sempre van a l'script
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (/\/(versio\.json|script\.txt)$/.test(u.pathname)) return;   // la versió de l'script, sempre de la xarxa
   if (u.search) { e.respondWith(fetch(e.request).catch(() => caches.match('index.html'))); return; }   // adreces amb paràmetres (Comparteix, dreceres): no es desen
   // Només es desa una resposta correcta i pròpia. Amb mala cobertura, al cap de 2,5 s se serveix la còpia desada.
   const xarxa = fetch(e.request).then(r => { if (r && r.ok && r.type === 'basic') { const c = r.clone(); caches.open(C).then(x => x.put(e.request, c)); return r; } return caches.match(e.request).then(m => m || r); });
@@ -21,3 +22,62 @@ self.addEventListener('periodicsync', e => {
       .then(r => r.text()).then(t => { JSON.parse(t); return c.put('dades', new Response(t, { headers: { 'Content-Type': 'application/json' } })); });
   })).catch(() => {}));
 });
+
+// ---- Avisos de l'app. El servei d'avisos només desperta l'aparell: aquí es demana el text a l'script, amb la clau de l'app, i s'ensenya.
+// Tot toc ha d'ensenyar alguna cosa: si l'script no respon a temps, un text general sense cap dada.
+const PRIV = () => caches.open('uab-priv'), llegeix = n => PRIV().then(c => c.match(n)).then(r => r ? r.json() : null).catch(() => null);
+const desa = (n, v) => PRIV().then(c => c.put(n, new Response(JSON.stringify(v)))).catch(() => {});
+function crida(cfg, f, a, ms) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  return fetch(cfg.u, { method: 'POST', body: JSON.stringify({ k: cfg.k, f: f, a: a }), credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: ctl.signal }).then(r => r.json()).finally(() => clearTimeout(t));
+}
+const mostra = (g, t, b, o) => self.registration.showNotification(t, Object.assign({ body: b, tag: g, renotify: true, icon: 'icon-192.png', badge: 'badge-96.png', lang: 'ca' }, o, { data: Object.assign({ g: g, t: Date.now(), v: '' }, o && o.data) }));
+const finestres = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+const diu = m => finestres().then(l => l.forEach(w => w.postMessage(m)));
+const ACC_ENT = [{ action: 'ent', title: 'Entregada' }];
+async function toc() {
+  let cfg = await llegeix('cfg'), r = null; const q = await llegeix('avq');
+  if (cfg && cfg.u && cfg.k && cfg.d) try {
+    r = await crida(cfg, 'avisos', [cfg.d, Number(q) || 0], 15000);
+    if (r && r.error === 'clau') { const c2 = await llegeix('cfg'); if (c2 && c2.k !== cfg.k) { cfg = c2; r = await crida(cfg, 'avisos', [cfg.d, Number(q) || 0], 10000); } }   // la clau ha canviat des d'aquest mateix aparell
+  } catch (e) {}
+  if (r && r.error === 'clau') return mostra('clau', 'S\'ha fet una clau nova', 'Aquest aparell ha quedat fora. Si no ha estat cosa pròpia: a l\'script, executar novaClau i després enllacApp.', { requireInteraction: true });
+  if (!r || !r.ok || !Array.isArray(r.ok.l)) return mostra('gen', 'UniPla', 'Hi ha una cosa pendent.');
+  const l = r.ok.l.filter(x => x && typeof x.t === 'string' && typeof x.g === 'string');
+  if (!l.length) {   // ja s'ha entregat o vist mentre el toc venia
+    if ((await self.registration.getNotifications()).length) return;
+    await mostra('res', 'UniPla', 'No queda res pendent.', { silent: true, renotify: false });
+    await new Promise(ok => setTimeout(ok, 4000)); return self.registration.getNotifications({ tag: 'res' }).then(n => n.forEach(x => x.close()));
+  }
+  for (const x of l) await mostra(x.g, x.t.slice(0, 160), String(x.b || '').slice(0, 900), { data: { v: String(x.v || ''), l: Array.isArray(x.l) ? x.l : null }, actions: x.g === 'ent' && x.l && x.l.length === 1 && x.l[0].u ? ACC_ENT : [] });
+  (await self.registration.getNotifications({ tag: 'gen' })).forEach(n => n.close());
+  await desa('avq', r.ok.q);
+  await crida(cfg, 'avisosOk', [cfg.d, r.ok.q, r.ok.pr ? 1 : 0], 15000).then(o => { if (o && o.ok && r.ok.pr) return diu({ ap: 'prova' }); }).catch(() => {});
+}
+let CUA_T = Promise.resolve();   // si arriben dos tocs alhora, un darrere l'altre
+self.addEventListener('push', e => { CUA_T = CUA_T.then(toc, toc); e.waitUntil(CUA_T); });
+
+// «Entregada» des de l'avís: fa el mateix que el botó de l'app (repetir-ho no canvia res) i deixa desfer-ho
+async function marca(n, f) {
+  const d = n.data || {}, x = d.l && d.l[0], cfg = await llegeix('cfg'); if (!x || !x.u || !cfg) return obre('ent');
+  let r = null; try { r = await crida(cfg, f, [x.u], 25000); } catch (e) {}
+  if (!r || r.error) return mostra('ent', x.t, (f === 'entregada' ? 'No s\'ha pogut marcar com a entregada.' : 'No s\'ha pogut desfer.') + ' Cal obrir l\'app.', { data: d, actions: f === 'entregada' ? ACC_ENT : [] });
+  await mostra('ent', x.t, f === 'entregada' ? 'Marcada com a entregada.' : x.b, { silent: true, renotify: false, data: Object.assign({}, d, f === 'entregada' ? { g: 'fet' } : { g: 'ent' }), actions: f === 'entregada' ? [{ action: 'desfes', title: 'Desfés' }] : ACC_ENT });
+  return diu({ ap: 'dades' });
+}
+async function obre(v) {
+  const l = await finestres(), w = l.find(x => x.focused) || l[0];
+  if (w) { try { await w.focus(); } catch (e) {} w.postMessage({ ap: 'obre', v: v }); return; }
+  return self.clients.openWindow('./' + (v ? '?v=' + v : ''));
+}
+self.addEventListener('notificationclick', e => {
+  const n = e.notification, v = String(n.data && n.data.v || ''); n.close();
+  e.waitUntil(e.action === 'ent' ? marca(n, 'entregada') : e.action === 'desfes' ? marca(n, 'desfesEntrega') : obre(/^(ent|camp|proves|priv|avui)$/.test(v) ? v : ''));
+});
+// El navegador ha canviat l'adreça d'aquest aparell: es dona la nova a l'script
+self.addEventListener('pushsubscriptionchange', e => e.waitUntil((async () => {
+  const cfg = await llegeix('cfg'); if (!cfg || !cfg.d || !cfg.pk) return;
+  const k = Uint8Array.from(atob(cfg.pk.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const s = e.newSubscription || await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k });
+  await crida(cfg, 'pushAlta', [cfg.d, s.endpoint], 25000);
+})().catch(() => {})));

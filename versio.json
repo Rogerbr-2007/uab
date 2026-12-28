@@ -1,0 +1,1 @@
+{"v": "4.4", "sha256": "b2e87a180b9a77a8fc1edb95ce384475272ad471fca10608b7037aa2a083747c", "mida": 340358, "base": 1, "permisos": ["CalendarApp", "DocumentApp", "DriveApp", "MailApp", "ScriptApp", "Session", "SpreadsheetApp", "Tasks", "UrlFetchApp"], "notes": "Cap avís més al Google Calendar: ara els envia l'app, si s'activen a Ajustos"}
