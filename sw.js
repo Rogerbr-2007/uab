@@ -1,4 +1,4 @@
-const C = 'uab-v46', F = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'sc-tasca.png', 'sc-agenda.png', 'sc-entregues.png', 'sc-proves.png', 'figtree-400.woff2', 'figtree-600.woff2'];
+const C = 'uab-v47', F = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'sc-tasca.png', 'sc-agenda.png', 'sc-entregues.png', 'sc-proves.png', 'figtree-400.woff2', 'figtree-600.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(F))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x !== 'uab-priv').map(x => caches.delete(x))))); self.clients.claim(); });
 // Només la pàgina de l'app; les dades sempre van a l'script
@@ -39,7 +39,7 @@ async function treuVells(l) {
   for (const n of await self.registration.getNotifications()) {
     const d = n.data || {}; if (!Array.isArray(d.l)) continue; const ara = l.filter(x => x.g === d.g && x.tg && x.tg !== n.tag && Array.isArray(x.l)).flatMap(x => x.l.map(y => y.c)), q = d.l.filter(y => !y.c || !ara.includes(y.c));
     if (q.length === d.l.length) continue; if (!q.length) { n.close(); continue; }
-    await mostra(n.tag, q.length === 1 ? q[0].t : q.length + (d.g === 'ent' ? ' entregues pendents' : ' proves a la vista'), q.length === 1 ? q[0].b : q.map(y => y.t + ' · ' + y.b.replace(/^Venç /, '')).join('\n'), { silent: true, renotify: false, data: Object.assign({}, d, { l: q }), actions: d.g === 'ent' && q.length === 1 && q[0].u ? ACC_ENT : [] });
+    await mostra(n.tag, q.length === 1 ? q[0].t : q.length + (d.g === 'ent' ? ' entregues pendents' : ' proves properes'), q.length === 1 ? q[0].b : q.map(y => y.t + ' · ' + y.b.replace(/^Venç /, '')).join('\n'), { silent: true, renotify: false, data: Object.assign({}, d, { l: q }), actions: d.g === 'ent' && q.length === 1 && q[0].u ? ACC_ENT : [] });
   }
 }
 const ACC_ENT = [{ action: 'ent', title: 'Entregada' }];
@@ -49,12 +49,12 @@ async function toc() {
     r = await crida(cfg, 'avisos', [cfg.d, Number(q) || 0], 15000);
     if (r && r.error === 'clau') { const c2 = await llegeix('cfg'); if (c2 && c2.k !== cfg.k) { cfg = c2; r = await crida(cfg, 'avisos', [cfg.d, Number(q) || 0], 10000); } }   // la clau ha canviat des d'aquest mateix aparell
   } catch (e) {}
-  if (r && r.error === 'clau') return mostra('clau', 'S\'ha fet una clau nova', 'Aquest aparell ha quedat fora. Si no ha estat cosa pròpia: a l\'script, executar novaClau i després enllacApp.', { requireInteraction: true });
-  if (!r || !r.ok || !Array.isArray(r.ok.l)) return mostra('gen', 'UniPla', 'Hi ha una cosa pendent.');
+  if (r && r.error === 'clau') return mostra('clau', 'S\'ha generat una clau nova', 'Aquest aparell ha perdut l\'accés. Si no ho has fet tu, executa novaClau i després enllacApp a l\'script.', { requireInteraction: true });
+  if (!r || !r.ok || !Array.isArray(r.ok.l)) return mostra('gen', 'UniPla', 'Hi ha elements pendents.');
   const l = r.ok.l.filter(x => x && typeof x.t === 'string' && typeof x.g === 'string');
   if (!l.length) {   // ja s'ha entregat o vist mentre el toc venia
     if ((await self.registration.getNotifications()).length) return;
-    await mostra('res', 'UniPla', 'No queda res pendent.', { silent: true, renotify: false });
+    await mostra('res', 'UniPla', 'No hi ha cap element pendent.', { silent: true, renotify: false });
     await new Promise(ok => setTimeout(ok, 4000)); return self.registration.getNotifications({ tag: 'res' }).then(n => n.forEach(x => x.close()));
   }
   for (const x of l) await mostra(typeof x.tg === 'string' && x.tg ? x.tg.slice(0, 80) : x.g, x.t.slice(0, 160), String(x.b || '').slice(0, 900), { data: { g: x.g, v: String(x.v || ''), l: Array.isArray(x.l) ? x.l : null }, actions: x.g === 'ent' && x.l && x.l.length === 1 && x.l[0].u ? ACC_ENT : [] });
@@ -70,7 +70,7 @@ self.addEventListener('push', e => { CUA_T = CUA_T.then(toc, toc); e.waitUntil(C
 async function marca(n, f) {
   const d = n.data || {}, x = d.l && d.l[0], cfg = await llegeix('cfg'); if (!x || !x.u || !cfg) return obre('ent');
   let r = null; try { r = await crida(cfg, f, [x.u], 25000); } catch (e) {}
-  if (!r || r.error) return mostra(n.tag || 'ent', x.t, (f === 'entregada' ? 'No s\'ha pogut marcar com a entregada.' : 'No s\'ha pogut desfer.') + ' Cal obrir l\'app.', { data: d, actions: f === 'entregada' ? ACC_ENT : [] });
+  if (!r || r.error) return mostra(n.tag || 'ent', x.t, (f === 'entregada' ? 'No s\'ha pogut marcar com a entregada.' : 'No s\'ha pogut desfer.') + ' Obre l\'app.', { data: d, actions: f === 'entregada' ? ACC_ENT : [] });
   await mostra(n.tag || 'ent', x.t, f === 'entregada' ? 'Marcada com a entregada.' : x.b, { silent: true, renotify: false, data: Object.assign({}, d, f === 'entregada' ? { g: 'fet' } : { g: 'ent' }), actions: f === 'entregada' ? [{ action: 'desfes', title: 'Desfés' }] : ACC_ENT });
   return diu({ ap: 'dades' });
 }
