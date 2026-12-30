@@ -472,9 +472,9 @@ const TOMATA = '<path d="M12 9.2c4.4 0 7.8 2.5 7.8 5.8S16.4 21 12 21 4.2 18.3 4.
 function II(n, col, sz) { return '<span class="ap-ii" aria-hidden="true">' + gi(n, 1, col || 'currentColor', sz || 18) + '</span>'; }
 function gi(n, ple, col, sz) { sz = sz || 22; const c = col || 'currentColor'; if (n !== 'tomata' && !GICO[n]) n = 'info'; if (n === 'tomata') return '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '" fill="' + c + '" aria-hidden="true">' + TOMATA + '</svg>'; return '<svg viewBox="0 -960 960 960" width="' + sz + '" height="' + sz + '" fill="' + c + '" aria-hidden="true"><path d="' + GICO[n][ple ? 1 : 0] + '"/></svg>'; }
 function appLibs() { return 'var COM_MARCA=' + JSON.stringify(COM_MARCA) + ',CARP_MARCA=' + JSON.stringify(CARP_MARCA) + ';var GICO=' + JSON.stringify(GICO) + ';var TOMATA=' + JSON.stringify(TOMATA) + ';' + gi.toString() + ';var ORDRE_INI=' + JSON.stringify(ORDRE_INI) + ';' + [horaDe, ntNum, ntTxt, ntKey, ntParts, ntNota, ntMitjana, ntEvol, ntSpark, ntCos, ntCurs, ntRec, ntBib, ntRes, txDates, rpTxt, rpIc, terminiDe, tancada, ntVenc, ntCampE, ntFalta, ntReparteix, ordreIni, ntDia, ntAvui, ntPar, ntEvs, ntDat, ntBloq, ntAviat, ntSimF, ntVer, ntSim, ratlla, etNom, etiq, marcaT, llegMk, netDesc, netNotes, posaNotes, comURL, comEs, carpURL, carpK, carpEs, carpDe, revN, revFila, revPosaFila, cer, nomLlarg].map(function (f) { return f.toString(); }).join(';') + ';'; }
-const TAB_ICO = { agenda: 'event', tasques: 'inbox', inici: 'home', uni: 'school' };
+const TAB_ICO = { agenda: 'event', tasques: 'check_circle', inici: 'home', uni: 'school' };
 const FLETXA = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4.500M11 5l-7 7 7 7"/></svg>';
-const APP_TABS = [['inici', 'Inici'], ['agenda', 'Agenda'], ['tasques', 'Safata'], ['uni', 'UAB']];   // 5.7: la Safata (clau «tasques») porta les entregues i les tasques
+const APP_TABS = [['inici', 'Inici'], ['agenda', 'Agenda'], ['tasques', 'Tasques'], ['uni', 'UAB']];   // 5.7: Tasques porta també les entregues. «Safata» es reserva per al correu
 // Dates sempre iguals: «dv 15 de gen.» i, si és a prop, «avui», «demà», «d'aquí a 3 dies»
 const DSEM = ['dg', 'dl', 'dt', 'dc', 'dj', 'dv', 'ds'], MCUR = ['gen.', 'febr.', 'març', 'abr.', 'maig', 'juny', 'jul.', 'ag.', 'set.', 'oct.', 'nov.', 'des.'];
 function dataLlarga(y) { const d = new Date(y + 'T12:00:00'); return DSEM[d.getDay()] + ' ' + d.getDate() + ' ' + (/^[aeiou]/.test(MCUR[d.getMonth()]) ? "d'" : 'de ') + MCUR[d.getMonth()]; }
@@ -1353,7 +1353,7 @@ function appHTML(j, pwa) {
   // Les pròximes tasques es veuen sempre, encara que siguin d'aquí a setmanes: fins a tres amb les d'avui. Les entregues ja són a «Properament»
   const segT = j.tasques.filter(t => !t.parent && t.due > avui && !termini(t) && !pinT(t) && !(gran && gran.x && gran.x.tid === t.id)).sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0).slice(0, Math.max(0, 3 - ferL.length));
   const segF = t => { const c = colSg(t.s); return '<div class="ap-tw ap-t1" data-f="' + E(t.due + '|' + (t.s || '') + '|' + (t.star ? 1 : 0)) + '"><div class="ap-t"><input type="checkbox" aria-label="Feta: ' + E(t.titol) + '" data-id="' + E(t.id) + '">' + (c ? '<i class="ap-sd" style="background:' + c + '"></i>' : '') + '<span class="x"' + K1 + ' data-tk="' + tdata(t) + '"><b>' + E(t.titol) + '</b></span><small class="d">' + E(dCurt(t.due)) + '</small></div></div>'; };
-  const ferH = ferL.length || segT.length ? '<section class="ap-c ap-l1" data-perfer><h4>Per fer<button type="button" data-go="tasques">Safata ›</button></h4><div data-fi></div>' + ferL.slice(0, 6).map(tkI).join('') + segT.map(segF).join('') + (ferL.length > 6 ? '<button type="button" class="ap-mes1" data-go="tasques">I ' + (ferL.length - 6) + ' més a la Safata ›</button>' : '') + '</section>' : '';
+  const ferH = ferL.length || segT.length ? '<section class="ap-c ap-l1" data-perfer><h4>Per fer<button type="button" data-go="tasques">Tasques ›</button></h4><div data-fi></div>' + ferL.slice(0, 6).map(tkI).join('') + segT.map(segF).join('') + (ferL.length > 6 ? '<button type="button" class="ap-mes1" data-go="tasques">I ' + (ferL.length - 6) + ' més a Tasques ›</button>' : '') + '</section>' : '';
   const cmpN = (new Date(avui + 'T12:00:00').getDay() === 5 ? j.esperen || [] : []).map(x => { const r = (j.aval || []).find(a => a.f === x.f && ntKey(a.v[0]) === ntKey(x.sg) && String(a.v[1]) === String(x.n)), a = (j.assig || []).find(q => ntKey(q.sigla) === ntKey(x.sg)); return r && a && ntNota(r) == null ? { x: x, r: r, sg: a.sigla } : null; }).filter(Boolean);
   // El que només s'ha de saber: canvis d'aula (d'avui i de demà), una cosa de l'script que no s'arregla sola, un aparell nou o una clau nova. «Vist» ho treu a tot arreu.
   // Un script antic no porta «camp»: els canvis d'aula d'avui hi surten igualment, sense «Vist»
@@ -1542,7 +1542,7 @@ dema: (gran && gran.dema) || (vacH && tornaD) ? '' : dema1,
   const altE = (j._alt || []).filter(x => x.ymd >= avui), fetes = j.entregues.filter(x => x.feta).sort((a, b) => a.ymd < b.ymd ? 1 : -1);
   // ---- SAFATA (5.7): les entregues del Campus i les tasques, juntes i per dia
   const arr2 = arrT.length || pend.length;
-  const tasques = '<div class="ap-tcp"><div class="ap-big">Safata</div><button type="button" class="ap-ib" data-fsh aria-label="Filtres" title="Filtres">' + gi('tune', 1, 'currentColor', 22) + '<em data-fcount hidden></em></button><button type="button" class="ap-ib" data-entm="' + altE.length + ',' + fetes.length + '" aria-label="Més opcions" title="Més opcions">' + PUNTS3 + '</button></div>' +
+  const tasques = '<div class="ap-tcp"><div class="ap-big">Tasques</div><button type="button" class="ap-ib" data-fsh aria-label="Filtres" title="Filtres">' + gi('tune', 1, 'currentColor', 22) + '<em data-fcount hidden></em></button><button type="button" class="ap-ib" data-entm="' + altE.length + ',' + fetes.length + '" aria-label="Més opcions" title="Més opcions">' + PUNTS3 + '</button></div>' +
     '<div class="ap-ch ap-fmb" role="group" aria-label="Mostra">' + [['', 'Tot'], ['e', 'Entregues'], ['t', 'Tasques']].map((x, i) => '<button type="button" data-fm="' + x[0] + '" aria-pressed="' + !i + '"' + (i ? '' : ' class="on"') + '>' + x[1] + '</button>').join('') + '</div>' +
     '<script type="application/json" data-fdata>' + jsn(sgAsg) + '<\/script><div class="ap-fact" data-fact></div>' +
     '<section class="ap-c" data-safata>' + (arr2 ? perDia(resta2.map(t => tk1(t)).concat(pend.map(it)), endar.slice().sort((a, b) => a.due < b.due ? -1 : 1).map(t => tk1(t))) : buit(gi('task_alt', 0, 'var(--acc)', 40), 'Cap entrega ni tasca pendent', '')) + '</section>' +
@@ -1791,7 +1791,7 @@ function appClient() {
   function desa(k, v) { S[k] = v; try { localStorage.setItem('ap_estat', JSON.stringify(S)); } catch (e) {} }
   window.apEstat = function () { return S; };
   var MT = $('[data-avui]') || { dataset: {} }; R.dataset.avui = MT.dataset.avui || ''; R.dataset.s7 = MT.dataset.s7 || '';
-  var TT = { inici: 'Inici', agenda: 'Agenda', tasques: 'Safata', uni: 'UAB' }, ORD = ['inici', 'agenda', 'tasques', 'uni'];
+  var TT = { inici: 'Inici', agenda: 'Agenda', tasques: 'Tasques', uni: 'UAB' }, ORD = ['inici', 'agenda', 'tasques', 'uni'];
   var vib = function (p) { try { navigator.vibrate && navigator.vibrate(p || 18); } catch (e) {} };
   var cur = function () { var p = $('[data-pn].on'); return p ? p.dataset.pn : 'inici'; };
   var hist = !!(window.history && history.pushState);
@@ -2225,7 +2225,7 @@ function appClient() {
   function fullText(txt) {
     var SGL = (R6().asg || []).map(function (a) { return [a.s, a.n]; }), op = { avui: dAvui(), sg: SGL }, files = [], lot = '', tm = null, J = {}; try { J = JSON.parse(localStorage.getItem('uab_d') || '{}') || {}; } catch (e) {}
     var pl = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }, ja = {};
-    (J.tasques || []).forEach(function (t) { ja['k' + pl(t.titol) + '|' + (t.due || '')] = 'Ja és a la Safata'; }); (J.entregues || []).forEach(function (t) { ja['k' + pl(t.titol) + '|' + t.ymd] = 'Ja és a Entregues'; });
+    (J.tasques || []).forEach(function (t) { ja['k' + pl(t.titol) + '|' + (t.due || '')] = 'Ja és a Tasques'; }); (J.entregues || []).forEach(function (t) { ja['k' + pl(t.titol) + '|' + t.ymd] = 'Ja és a Entregues'; });
     var tit = function (f) { var t = f.t.trim().replace(/\s+/g, ' '); return t ? ((f.s ? f.s + ' · ' : '') + t).slice(0, 200) : ''; }, rep = function (f) { return ja['k' + pl(tit(f)) + '|' + f.y] || (f.s ? ja['k' + pl(f.t) + '|' + f.y] : '') || ''; };
     var avis = function (f) { return f.err ? [f.err, 1] : !f.t.trim() ? ['Falta el títol', 1] : rep(f) ? [rep(f), 0] : f.y && f.y < op.avui ? ['La data ja ha passat', 0] : ['', 0]; };
     var ops = function (v, cap) { return '<option value="">' + cap + '</option>' + SGL.map(function (x) { return '<option' + (x[0] === v ? ' selected' : '') + '>' + esc(x[0]) + '</option>'; }).join(''); };
@@ -2344,7 +2344,7 @@ function appClient() {
   // EN5: entrega pròpia
   function novaEntrega() {
     var asg = {}; try { asg = JSON.parse($('script[data-asg]').textContent); } catch (e) {}
-    obreFull('<small class="k">Entrega pròpia</small><h3>Afegeix una entrega</h3><label class="lb">Nom de l\'entrega</label><input class="ap-in" data-e="t" maxlength="150" placeholder="Treball en grup, pràctica…"><label class="lb">Assignatura</label><select class="ap-in" data-e="s" aria-label="Assignatura"><option value="">—</option>' + Object.keys(asg).map(function (k) { return '<option>' + esc(k) + '</option>'; }).join('') + '</select><label class="lb">Venciment</label><div class="row"><input type="date" data-e="d" aria-label="Data"><input type="time" data-e="h" aria-label="Hora" value="23:59"></div><div class="ap-fb"><small>S\'afegeix a la Safata i al Calendar</small><button type="button" class="ap-eb pl" data-auto>Afegeix</button></div>', function (s) {
+    obreFull('<small class="k">Entrega pròpia</small><h3>Afegeix una entrega</h3><label class="lb">Nom de l\'entrega</label><input class="ap-in" data-e="t" maxlength="150" placeholder="Treball en grup, pràctica…"><label class="lb">Assignatura</label><select class="ap-in" data-e="s" aria-label="Assignatura"><option value="">—</option>' + Object.keys(asg).map(function (k) { return '<option>' + esc(k) + '</option>'; }).join('') + '</select><label class="lb">Venciment</label><div class="row"><input type="date" data-e="d" aria-label="Data"><input type="time" data-e="h" aria-label="Hora" value="23:59"></div><div class="ap-fb"><small>S\'afegeix a Tasques i al Calendar</small><button type="button" class="ap-eb pl" data-auto>Afegeix</button></div>', function (s) {
       s.querySelector('button.pl').onclick = function () { var g = function (k) { return s.querySelector('[data-e=' + k + ']').value; }, a = [g('t'), g('d'), g('h'), g('s')]; if (s.__auto && !a[0].trim() && !a[1]) { s.__brut = 0; return; } if (!a[0].trim() || !a[1]) { toast(a[0].trim() ? 'Falta la data' : a[1] ? 'Falta el nom' : 'Falten el nom i la data'); return; } if (senseX()) return;
         fullFet(s); perDarrere('afegeixEntrega', a, 'Entrega afegida', { no: 'No s\'ha afegit' }); };
     });
@@ -3538,7 +3538,7 @@ function appClient() {
     var av = R.dataset.avui || '', s7 = R.dataset.s7 || '', fl = $$('[data-pn=tasques] .ap-tw,[data-pn=tasques] .it').filter(function (w) { return w.dataset.f && !w.classList.contains('ap-bye') && !w.classList.contains('ap-bye2') && !w.closest('.ap-subs'); }).map(function (w) { return w.dataset.f.split('|'); }), n = function (g) { return fl.filter(g).length; }, U = function (x) { return String(x).toUpperCase(); };
     var D = { q: [['', 'Totes', fl.length], ['avui', 'Avui', n(function (p) { return p[0] && p[0] <= av; })], ['set', 'Setmana', n(function (p) { return p[0] && p[0] <= s7; })], ['end', 'Endarrerides', n(function (p) { return p[0] && p[0] < av; })], ['sd', 'Sense data', n(function (p) { return !p[0]; })]], a: A.map(function (a) { return { s: a.s, c: a.c, n: n(function (p) { return U(p[1]) === U(a.s); }) }; }), none: n(function (p) { return !p[1]; }), st: n(function (p) { return p[2] === '1'; }) };
     var bt = function (attr, val, txt, on, extra) { var of = extra === 0 && !on && val !== ''; return '<button type="button" class="ap-fs' + (on ? ' on' : '') + (of ? ' ap-off"' + offA('Cap element') : '"') + ' ' + attr + '="' + esc(val) + '">' + txt + (extra != null ? ' <b>' + (extra || '') + '</b>' : '') + '</button>'; };
-    obreFull('<small class="k">Safata</small><h3>Filtres</h3><label class="lb">Quan</label><div class="ap-fsg">' + (D.q || []).map(function (x) { return bt('data-sq', x[0], (x[0] === 'end' ? II('warning', 'currentColor', 16) : '') + x[1], F.q === x[0], x[2]); }).join('') + '</div>' +
+    obreFull('<small class="k">Tasques</small><h3>Filtres</h3><label class="lb">Quan</label><div class="ap-fsg">' + (D.q || []).map(function (x) { return bt('data-sq', x[0], (x[0] === 'end' ? II('warning', 'currentColor', 16) : '') + x[1], F.q === x[0], x[2]); }).join('') + '</div>' +
       '<label class="lb">Assignatura</label><div class="ap-fsg">' + bt('data-sa', '', 'Totes', !F.a) + (D.a || []).map(function (a) { return bt('data-sa', a.s, '<span style="color:' + esc(a.c) + '">●</span> ' + esc(a.s), String(F.a).toUpperCase() === String(a.s).toUpperCase(), a.n); }).join('') + bt('data-sa', '__cap', 'Sense assignatura', F.a === '__cap', D.none) + '</div>' +
       '<label class="lb">Altres</label><div class="ap-fsg">' + bt('data-sst', '1', II('star', '#e8a200', 16) + 'Només destacades', F.st, D.st) + '</div>' +
       '<div class="ap-fb"><button type="button" class="ap-eb" data-sclr>Treu els filtres</button><button type="button" class="ap-eb pl" data-sok>Aplica</button></div>', function (sh) {
@@ -3769,7 +3769,7 @@ function appClient() {
 
 </script>
 <script>
-var APP_VER = '5.7', APP_NOTA = 'Safata: entregues i tasques juntes'; window.APP_VER = APP_VER; window.APP_NOTA = APP_NOTA;
+var APP_VER = '5.7', APP_NOTA = 'Entregues i tasques juntes'; window.APP_VER = APP_VER; window.APP_NOTA = APP_NOTA;
 var L = {get:function(k){try{return localStorage.getItem(k)}catch(e){return null}}, set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
 var URLA = L.get('uab_url'), CLAU = L.get('uab_k');
 // Línia de progrés: surt si fa més de 150 ms que hi ha feina. Si passa de 10 s, ho diu un cop
