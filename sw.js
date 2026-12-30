@@ -1,4 +1,4 @@
-const C = 'uab-v60', F = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'sc-tasca.png', 'sc-agenda.png', 'sc-entregues.png', 'sc-proves.png', 'figtree-400.woff2', 'figtree-600.woff2'];
+const C = 'uab-v61', F = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'av-correu.png', 'av-ent.png', 'av-proves.png', 'av-aula.png', 'av-resum.png', 'bd-correu.png', 'bd-ent.png', 'bd-proves.png', 'bd-aula.png', 'bd-resum.png', 'sc-tasca.png', 'sc-agenda.png', 'sc-entregues.png', 'sc-proves.png', 'figtree-400.woff2', 'figtree-600.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(F))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x !== 'uab-priv').map(x => caches.delete(x))))); self.clients.claim(); });
 // Només la pàgina de l'app; les dades sempre van a l'script
@@ -33,8 +33,10 @@ function crida(cfg, f, a, ms) {
 }
 // La icona: un cercle del color de l'assignatura amb la sigla. Es dibuixa aquí (l'app en deixa els colors a «cols»): cap fitxer ni cap petició. Si no es pot, la de l'app
 const ICO = {};
-async function icona(sg) {
-  sg = String(sg || '').replace(/[^0-9A-Za-zÀ-ÿ]/g, '').slice(0, 6); if (!sg || typeof OffscreenCanvas === 'undefined') return 'icon-192.png';
+// 5.8: cada tipus d'avís té el seu dibuix. A la barra de dalt (badge), sempre; al cercle gran, quan no és de cap assignatura
+const TIP = { correu: 1, ent: 1, proves: 1, aula: 1, resum: 1 }, tip = g => TIP[g] ? g : g === 'fet' ? 'ent' : '';
+async function icona(sg, g) {
+  const buida = tip(g) ? 'av-' + tip(g) + '.png' : 'icon-192.png'; sg = String(sg || '').replace(/[^0-9A-Za-zÀ-ÿ]/g, '').slice(0, 6); if (!sg || typeof OffscreenCanvas === 'undefined') return buida;
   try {
     const c = (await llegeix('cols') || {})[sg.toUpperCase()], col = /^#[0-9a-f]{6}$/i.test(c) ? c : '#0b7a4b', k = sg + col; if (ICO[k]) return ICO[k];
     const v = new OffscreenCanvas(192, 192), x = v.getContext('2d'); x.fillStyle = col; x.beginPath(); x.arc(96, 96, 96, 0, 7); x.fill();
@@ -43,7 +45,7 @@ async function icona(sg) {
     const b = new Uint8Array(await (await v.convertToBlob({ type: 'image/png' })).arrayBuffer()); let t = ''; b.forEach(n => { t += String.fromCharCode(n); }); return ICO[k] = 'data:image/png;base64,' + btoa(t);
   } catch (e) { return 'icon-192.png'; }
 }
-const mostra = async (g, t, b, o) => self.registration.showNotification(t, Object.assign({ body: b, tag: g, renotify: true, icon: await icona(o && o.data && o.data.s), badge: 'badge-96.png', lang: 'ca' }, o, { data: Object.assign({ g: g, t: Date.now(), v: '' }, o && o.data) }));
+const mostra = async (g, t, b, o) => self.registration.showNotification(t, Object.assign({ body: b, tag: g, renotify: true, icon: await icona(o && o.data && o.data.s, (o && o.data && o.data.g) || g), badge: tip((o && o.data && o.data.g) || g) ? 'bd-' + tip((o && o.data && o.data.g) || g) + '.png' : 'badge-96.png', lang: 'ca' }, o, { data: Object.assign({ g: g, t: Date.now(), v: '' }, o && o.data) }));
 const finestres = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
 const diu = m => finestres().then(l => l.forEach(w => w.postMessage(m)));
 // Un pas nou d'una entrega o prova treu l'avís d'abans de la mateixa cosa, també si anava amb d'altres: les altres s'hi queden, sense tornar a sonar
@@ -96,7 +98,7 @@ async function obre(v) {
 }
 self.addEventListener('notificationclick', e => {
   const n = e.notification, v = String(n.data && n.data.v || ''); n.close();
-  e.waitUntil(e.action === 'ent' ? marca(n, 'entregada') : e.action === 'desfes' ? marca(n, 'desfesEntrega') : obre(/^(ent|camp|proves|priv|avui)$/.test(v) ? v : ''));
+  e.waitUntil(e.action === 'ent' ? marca(n, 'entregada') : e.action === 'desfes' ? marca(n, 'desfesEntrega') : obre(/^(ent|camp|proves|priv|avui|ml)$/.test(v) ? v : ''));
 });
 // El navegador ha canviat l'adreça d'aquest aparell: es dona la nova a l'script
 self.addEventListener('pushsubscriptionchange', e => e.waitUntil((async () => {

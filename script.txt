@@ -18,8 +18,8 @@ const ICS_URL = 'ENGANXA AQUÍ L\'ENLLAÇ DEL CAMPUS VIRTUAL';
 // =====================================================
 const WEB_ = 'https://rogerbr-2007.github.io/uab/';   // l'única adreça d'on es pot baixar una versió nova
 const BASE_ = 1;                                       // contracte entre carregador i nucli (vegeu tools/ACTUALITZA.md)
-const INT_V_ = '5.7';                                // versió del nucli enganxat (la posa tools/build.py)
-const PERMISOS_ = ["CalendarApp", "DocumentApp", "DriveApp", "MailApp", "ScriptApp", "Session", "SpreadsheetApp", "Tasks", "UrlFetchApp"];                        // serveis de Google que ja té concedits aquest script (els posa tools/build.py)
+const INT_V_ = '5.8';                                // versió del nucli enganxat (la posa tools/build.py)
+const PERMISOS_ = ["CalendarApp", "DocumentApp", "DriveApp", "GmailApp", "MailApp", "ScriptApp", "Session", "SpreadsheetApp", "Tasks", "UrlFetchApp"];                        // serveis de Google que ja té concedits aquest script (els posa tools/build.py)
 const V_OK_ = /^\d{1,3}\.\d{1,3}(\.\d{1,3})?$/, SHA_OK_ = /^[0-9a-f]{64}$/;
 const MIDA_MAX_ = 1500000;                             // caràcters del text baixat; avui en fa uns 330.000
 const TROS_ = 8000, MAX_TROSSOS_ = 28;                 // Google: 9 KB per valor i 500 KB en total; hi han de cabre dues versions
@@ -251,6 +251,7 @@ const OPCIONS = [
   ['Avisos d\'entregues', 'sí', 'sí o no: avís de l\'app una setmana, un dia i 2 hores abans que venci una entrega'],
   ['Avisos de proves', 'sí', 'sí o no: avís de l\'app dues setmanes, una setmana i un dia abans d\'una prova'],
   ['Avís de canvis d\'aula', 'sí', 'sí o no: avís de l\'app quan una classe d\'avui o de demà té una altra aula'],
+  ['Avisos de correu', 'sí', 'sí o no: avís de l\'app quan arriba un correu de la UAB a la Safata'],
   ['Avís de demà', 'no', 'sí o no: avís de l\'app al vespre, amb el que hi ha l\'endemà'],
   ['Avís del matí', 'no', 'sí o no: avís de l\'app al matí, amb el resum del dia'],
   ['Hora del resum del matí', '7', 'Quan arriba l\'avís del matí'],
@@ -1064,7 +1065,7 @@ function clauBona(k) {
 function clauError(k) { return clauBona(k) ? '' : CLAU_ERR ? 'No s\'ha pogut comprovar la clau. Torna-ho a provar.' : 'clau'; }
 function entrades() {
   return { v: VERSIO_SCRIPT, doGet: doGet, doPost: doPost, cadaHora: cadaHora, cadaMitjaHora: cadaMitjaHora, enEditarFull: enEditarFull,
-    installa: installa, actualitza: actualitza, diagnostica: diagnostica, provaApp: provaApp, enllacApp: enllacApp, novaClau: novaClau,
+    installa: installa, actualitza: actualitza, diagnostica: diagnostica, provaApp: provaApp, enllacApp: enllacApp, novaClau: novaClau, reserva1: correuNou,
     clau: clauError, desaMeu: desaMeu, net: senseToken, oblidaApp: oblidaApp, prova: provaNucli };
 }
 function provaNucli() {
@@ -1120,7 +1121,7 @@ function dadesApp() {
   return Object.assign(L, {
     nom: String(C('El teu nom') || '').trim(), data: d.data, avui: aY, hora: fmt(ara, 'H:mm'), actualitzat: fmt(ara, 'HH:mm'), sv: VERSIO_SCRIPT, car: typeof CAR === 'undefined' ? undefined : CAR, ts: ara.getTime(),
     fosc: String(C('Mode fosc del tauler') || 'automàtic').trim().toLowerCase(), mida: String(C('Mida de la lletra') || 'normal').trim().toLowerCase(), capInici: String(C('Estil de l\'Inici') || 'net').trim().toLowerCase(),
-    ordre: ordreInici(), ordreNou: 1, fixa: fixaApp(), push: pushApp(), calP: Object.keys(calPend()).map(k => calPend()[k]).filter(v => v[1] > 0 || Date.now() - v[0] > 40 * 60000).length || undefined, camp: campApp(L.canvisAula2),
+    ordre: ordreInici(), ordreNou: 1, ml: 1, fixa: fixaApp(), push: pushApp(), calP: Object.keys(calPend()).map(k => calPend()[k]).filter(v => v[1] > 0 || Date.now() - v[0] > 40 * 60000).length || undefined, camp: campApp(L.canvisAula2),
     ara: d.ara, seguent: d.seguent, classes: d.classes, fi: vius.length ? vius[vius.length - 1].det.h.split('–')[1] : '',
     avuiEvs: (L.dies.find(x => x.ymd === aY) || { evs: [] }).evs,
     tasques: tasques, canvis: d.canvis, forat: d.forat, vespre: vespre,
@@ -1157,7 +1158,7 @@ function parcial(nom) {
 function enllacosApp() { return fullVals('Enllaços', 3).filter(r => r[0]).map(r => ({ nom: String(r[0]), url: String(r[1]).trim(), ini: /^(s[ií]|x|true|1)$/i.test(String(r[2]).trim()) })).filter(x => /^https:\/\//.test(x.url)); }
 function profsDe() { let l = []; try { l = fullVals('Professors', 5).filter(r => r[0]); } catch (e) {} return SG => l.filter(p => String(p[0]).trim().toUpperCase() === SG).map(p => ({ nom: String(p[1]), mail: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(p[2]).trim()) ? String(p[2]).trim() : '', tut: String(p[3]), desp: String(p[4] || '') })); }
 function oblidaApp() { treuCaches(); try { props().setProperty('dVer', String(Date.now())); } catch (e) {} }
-const VERSIO_SCRIPT = '5.7';
+const VERSIO_SCRIPT = '5.8';
 function resum(txt) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, txt, Utilities.Charset.UTF_8)); }
 function resIgual(ja) {
   const ts = Number(ja && ja.ts) || 0, ara = Date.now();
@@ -1383,7 +1384,7 @@ function clauPendent(x) {
 }
 let EN_APP = false, DESPRES = false, FEINES = 0;
 function doPost(e) { EN_APP = true; try { return ambFoto(() => doPost_(e)); } finally { EN_APP = false; DESPRES = false; FEINES = 0; } }
-const SH_IGUAL = /^(?:completaTasca|ajorna|entregada|afegeixTasca|afegeixTasques|espera|desfes|desfesEntrega|editaTasca|esborraTasca|fixa|editaDates|vist|amaga|agendaRev|avisos|avisosOk|push\w+|llegit|historial|taules|desaFila|esborraFila|desaOpcio)$/;
+const SH_IGUAL = /^(?:completaTasca|ajorna|entregada|afegeixTasca|afegeixTasques|espera|desfes|desfesEntrega|editaTasca|esborraTasca|fixa|editaDates|vist|amaga|agendaRev|safata|avisos|avisosOk|push\w+|llegit|historial|taules|desaFila|esborraFila|desaOpcio)$/;
 function doPost_(e) {
   CFG = null;
   let b = {};
@@ -1406,10 +1407,10 @@ function doPost_(e) {
     try { desaCau(cache, 'appTot', js, 90, t0); } catch (e) {}
     return ContentService.createTextOutput(FEINES ? JSON.stringify(Object.assign(dA, { d: 1 })) : js).setMimeType(ContentService.MimeType.JSON);
   }
-  const acc = { noFeina: noFeina, fesTasca: fesTasca, biblio: biblio, llegit: llegit, tancaAssig: tancaAssig, reobre: reobre, revisa: revisa, falta: falta, recupera: recupera, historial: historial, desfesCanvi: desfesCanvi, taules: taules, desaFila: desaFila, esborraFila: esborraFila, desaOpcio: desaOpcio, completaTasca: completaTasca, ajorna: ajorna, entregada: entregada, desfesEntrega: desfesEntrega, afegeixTasca: afegeixTasca, afegeixTasques: afegeixTasques, espera: espera, desfes: desfes, editaTasca: editaTasca, creaBloc: creaBloc, mouBloc: mouBloc, creaEsdeveniment: creaEsdeveniment, notaClasse: notaClasse, afegeixInfo: afegeixInfo, afegeixEntrega: afegeixEntrega, netejaFetes: netejaFetes, esborraTasca: esborraTasca, sincronitzaAra: sincronitzaAra, opcio: opcio, arregla: arregla, clauNova: clauNova, clauConfirma: clauConfirma, comencaCurs: comencaCurs, desfesCurs: desfesCurs, fixa: fixa, editaDates: editaDates, vist: vist, pushClau: pushClau, pushAlta: pushAlta, pushBaixa: pushBaixa, pushProva: pushProva, amaga: amaga, agendaRev: agendaRev, noms: noms, avisos: avisos, avisosOk: avisosOk };
+  const acc = { noFeina: noFeina, fesTasca: fesTasca, biblio: biblio, llegit: llegit, tancaAssig: tancaAssig, reobre: reobre, revisa: revisa, falta: falta, recupera: recupera, historial: historial, desfesCanvi: desfesCanvi, taules: taules, desaFila: desaFila, esborraFila: esborraFila, desaOpcio: desaOpcio, completaTasca: completaTasca, ajorna: ajorna, entregada: entregada, desfesEntrega: desfesEntrega, afegeixTasca: afegeixTasca, afegeixTasques: afegeixTasques, espera: espera, desfes: desfes, editaTasca: editaTasca, creaBloc: creaBloc, mouBloc: mouBloc, creaEsdeveniment: creaEsdeveniment, notaClasse: notaClasse, afegeixInfo: afegeixInfo, afegeixEntrega: afegeixEntrega, netejaFetes: netejaFetes, esborraTasca: esborraTasca, sincronitzaAra: sincronitzaAra, opcio: opcio, arregla: arregla, clauNova: clauNova, clauConfirma: clauConfirma, comencaCurs: comencaCurs, desfesCurs: desfesCurs, fixa: fixa, editaDates: editaDates, vist: vist, pushClau: pushClau, pushAlta: pushAlta, pushBaixa: pushBaixa, pushProva: pushProva, amaga: amaga, agendaRev: agendaRev, safata: safata, noms: noms, avisos: avisos, avisosOk: avisosOk };
   if (typeof b.f !== 'string' || !Object.prototype.hasOwnProperty.call(acc, b.f)) return json({ error: 'acció' });
   if (b.a != null && !Array.isArray(b.a)) return json({ error: 'acció' });
-  try { const r = (b.f === 'afegeixTasca' && typeof b.l === 'string' ? afegeixUna(b.a || [], b.l) : acc[b.f].apply(null, b.a || [])); if (!SH_IGUAL.test(b.f)) shOblida(); if (/^(?:entregada|desfes|desfesEntrega|fixa)$/.test(b.f)) oblidaPoc(); else if (/creaBloc|mouBloc|notaClasse|sincronitzaAra|creaEsdeveniment|afegeixInfo|afegeixEntrega|netejaFetes|^opcio$|falta|recupera|desfesCanvi|noFeina|fesTasca|tancaAssig|reobre|arregla|comencaCurs|desfesCurs|fixa|amaga|agendaRev/.test(b.f)) oblidaApp(); else if (!/^avisos|^noms$/.test(b.f)) { try { const cc = CacheService.getScriptCache(); cc.put('appCanvi', String(Date.now()), 600); cc.remove('appTot'); } catch (e) {} } return json(FEINES ? { ok: r, d: 1 } : { ok: r }); } catch (x) { if (/not ?found|404|no s'ha trobat/i.test(String(x && x.message || x))) llOblida(); return json({ error: senseToken(x && x.message || x).slice(0, 300) }); }
+  try { const r = (b.f === 'afegeixTasca' && typeof b.l === 'string' ? afegeixUna(b.a || [], b.l) : acc[b.f].apply(null, b.a || [])); if (!SH_IGUAL.test(b.f)) shOblida(); if (/^(?:entregada|desfes|desfesEntrega|fixa)$/.test(b.f)) oblidaPoc(); else if (/creaBloc|mouBloc|notaClasse|sincronitzaAra|creaEsdeveniment|afegeixInfo|afegeixEntrega|netejaFetes|^opcio$|falta|recupera|desfesCanvi|noFeina|fesTasca|tancaAssig|reobre|arregla|comencaCurs|desfesCurs|fixa|amaga|agendaRev/.test(b.f)) oblidaApp(); else if (!/^avisos|^noms$|^safata$/.test(b.f)) { try { const cc = CacheService.getScriptCache(); cc.put('appCanvi', String(Date.now()), 600); cc.remove('appTot'); } catch (e) {} } return json(FEINES ? { ok: r, d: 1 } : { ok: r }); } catch (x) { if (/not ?found|404|no s'ha trobat/i.test(String(x && x.message || x))) llOblida(); return json({ error: senseToken(x && x.message || x).slice(0, 300) }); }
 }
 function organitzaFull(ss) {
   const inf = ss.getSheetByName('Informació'), pr = ss.getSheetByName('Professors'), en = ss.getSheetByName('Enllaços'), as = ss.getSheetByName('Assignatures'), cf = ss.getSheetByName('Configuració');
@@ -1477,7 +1478,7 @@ function cadaMitjaHora() {
   executa('treuEstudi', treuEstudi);
   const h = +fmt(new Date(), 'H'); let L = null; if (h >= 7 && h < 21) executa('preparaApp', () => { L = preparaApp(); });
   executa('calPendents', calRepeteix);
-  executa('miraAvisos', () => miraAvisos(L)); shOblida();
+  executa('miraAvisos', () => miraAvisos(L)); executa('correuAct', mlActiva); shOblida();
 }
 const ARREGLA = {
   activadors: () => { const r = asseguraActivadors(true); if (r.saltat) throw new Error('L\'script està ocupat. Torna-ho a provar d\'aquí a un minut'); if (r.falten.length) throw new Error('No s\'ha pogut restablir ' + r.falten.map(nomActivador).join(', ')); return 'Actives'; },
@@ -3716,6 +3717,7 @@ function avisos(dv, q) {
   nous1('e').forEach(x => { const b = diaAvis(x.x); un('ent', 'ent:' + x.c, x.t, b, 'ent', { c: x.c, u: x.u || '', t: x.t, b: b, x: x.x }); });
   nous1('p').forEach(x => { const m = String(x.l || '').match(/^a les (\d{1,2}:\d\d)(?: · )?(.*)$/), b = diaAvis(x.x, true) + (m ? ', ' + m[1] : '') + ((m ? m[2] : x.l) ? ' · ' + (m ? m[2] : x.l) : ''); un('proves', 'proves:' + x.c, x.t, b, 'proves', { c: x.c, t: x.t, b: b, x: x.x }); });
   if (nous('a')) gr('a').filter(x => x.q > vist0).forEach(x => un('aula', 'aula:' + curt(x.i), x.t, 'Canvi d\'aula · ' + diaAvis(x.x) + ' · ' + x.l, 'camp', { i: x.i, x: x.x }));
+  if (nous('c')) try { avisosCorreu(gr('c').filter(x => x.q > vist0)).forEach(x => out.push(x)); } catch (e) { console.warn('correu: ' + senseToken(e && e.message || e)); }
   ['d', 'm'].forEach(k => { if (nous(k)) { const x = gr(k).pop(); out.push({ g: 'resum', t: x.t, b: x.l, v: '' }); } });
   if (prova) out.push({ g: 'prova', t: 'UniPla', b: 'Els avisos funcionen en aquest aparell.', v: '' });
   return { l: out, q: u, pr: prova };
@@ -4164,6 +4166,80 @@ function revRestaura(x, k) {
   revNoPosa([curt('R|' + k + '|' + x[1])]);
   try { const uni = calendari(C('Calendari de classes')), T = guiaLlegeix(), i = Object.keys(T).find(q => !T[q].q && revClau(guiaEv(q, T[q])) === k); if (!i || !uni || !uni.isOwnedByMe()) return;   // 5.3: la de la guia torna al Google Calendar
     const d = new Date(T[i].y + 'T00:00:00'); guiaTorna(uni, i, T[i], uni.getEvents(d, mesD(d, 1))); delete T[i]; guiaDesa(T); } catch (e) { console.warn('prova restaurada: ' + senseToken(e && e.message || e)); }
+}
+
+const ML_ET = 'UAB', ML_PAG = 30;
+let ML_L = null;
+function mlEt() { if (ML_L) return ML_L; ML_L = GmailApp.getUserLabelByName(ML_ET) || GmailApp.getUserLabels().find(l => l.getName().toLowerCase() === ML_ET.toLowerCase()) || null; if (!ML_L) throw new Error('No hi ha cap etiqueta «UAB» al Gmail'); return ML_L; }
+function mlCats() { const p = mlEt().getName() + '/'; return GmailApp.getUserLabels().filter(l => l.getName().indexOf(p) === 0 && l.getName().slice(p.length)).map(l => ({ n: l.getName().slice(p.length), l: l })); }
+function mlSlug(n) { return '"' + String(n).replace(/["\\]/g, '').replace(/[\s\/]+/g, '-').toLowerCase() + '"'; }
+function mlConv(id) {
+  if (!/^[0-9a-f]{8,24}$/i.test(String(id))) throw new Error('No vàlid'); let t = null; try { t = GmailApp.getThreadById(String(id)); } catch (e) {}
+  if (!t || !t.getLabels().some(l => l.getName() === mlEt().getName())) throw new Error('Aquest correu ja no hi és'); return t;
+}
+function mlAdr(x) { x = String(x || '').trim(); const m = x.match(/^"?([^"<]*?)"?\s*<([^<>\s]+@[^<>\s]+)>/), e = m ? m[2] : (x.match(/[^\s<>"'(]+@[^\s<>"')]+/) || [''])[0]; return { n: (m && m[1].trim() ? m[1].trim() : e ? e.split('@')[0] : x).slice(0, 80), m: e.slice(0, 120) }; }
+function mlAss(s) { return String(s || '').replace(/^\s*(?:(?:re|rv|fw|fwd|tr)\s*:\s*)+/i, '').trim().slice(0, 200) || '(sense assumpte)'; }
+const ML_CAP = /^([\s\S]{0,300}?)(?:^|\n)[ \t>*]*(?:De|From|Desde)[ \t]*:[ \t*]*(.+)\n(?:[ \t>*]*[^\n:]{2,24}:.*\n(?:[ \t]+\S.*\n)*){1,6}?[ \t>*]*(?:Assumpte|Asunto|Tema|Subject)[ \t]*:[ \t*]*(.*)(?:\n|$)/i;
+function mlOrig(from, assumpte, text) {
+  const a = mlAdr(from), T = String(text || '').replace(/\r\n?/g, '\n'); let c = null;
+  if (/^\s*(?:fw|fwd|rv|tr)\s*:/i.test(assumpte) && /@(?:[a-z0-9-]+\.)*(?:autonoma\.cat|uab\.cat)$/i.test(a.m)) { const m = T.slice(0, 6000).match(ML_CAP); if (m && m[1].replace(/[_\-\s*]/g, '').length < 160) { const o = mlAdr(m[2].replace(/\[mailto:|\]/g, '')); if (o.n) c = { n: o.n, m: o.m, text: T.slice(m[0].length) }; } }
+  return { n: c ? c.n : a.n, m: c ? c.m : a.m, s: mlAss(assumpte), text: c ? c.text : T, fw: c ? 1 : 0 };
+}
+function mlMeta(m) {
+  const cz = CacheService.getScriptCache(), k = 'ml_' + m.getId(); try { const c = JSON.parse(cz.get(k) || 'null'); if (c) return c; } catch (e) {}
+  const o = mlOrig(m.getFrom(), m.getSubject(), m.getPlainBody()), r = { n: o.n, m: o.m, s: o.s, p: o.text.replace(/https?:\S+/g, '').replace(/\[(?:cid|image)[^\]]*\]/gi, '').replace(/[\s_*]+/g, ' ').trim().slice(0, 140) };
+  try { cz.put(k, JSON.stringify(r), 21600); } catch (e) {} return r;
+}
+function mlHtml(h) {
+  h = String(h || ''); const i = h.slice(0, 20000).search(/<b>\s*(?:<[^>]+>\s*)*(?:De|From|Desde)\s*:?\s*(?:<\/[^>]+>\s*)*<\/b>/i); if (i < 0) return h;
+  const r = h.slice(i, i + 12000).match(/<b>\s*(?:<[^>]+>\s*)*(?:Assumpte|Asunto|Tema|Subject)\s*:?\s*(?:<\/[^>]+>\s*)*<\/b>[\s\S]{0,1500}?<\/(?:div|p|td)>/i); return r ? h.slice(i + r.index + r[0].length) : h;
+}
+function mlMissatge(m, sencer) {
+  const o = mlOrig(m.getFrom(), m.getSubject(), m.getPlainBody()), r = { i: m.getId(), n: o.n, m: o.m, s: o.s, d: m.getDate().getTime(), u: m.isUnread() ? 1 : 0, f: m.isStarred() ? 1 : 0, p: o.text.replace(/\s+/g, ' ').trim().slice(0, 140) }; if (!sencer) return r;
+  let h = m.getBody() || ''; if (o.fw) h = mlHtml(h); const ax = m.getAttachments({ includeInlineImages: true, includeAttachments: true }), us = {}; let pes = 0;
+  h = h.replace(/(["'(])cid:([^"')\s>]+)/gi, (x, q, cid) => { let i = ax.findIndex((a, k) => !us[k] && cid.split('@')[0].toLowerCase() === String(a.getName()).toLowerCase()); if (i < 0) i = ax.findIndex((a, k) => !us[k] && /^image\//.test(a.getContentType()) && cid.toLowerCase().indexOf(String(a.getName()).toLowerCase().replace(/\.\w+$/, '')) >= 0); if (i < 0) i = ax.findIndex((a, k) => !us[k] && /^image\//.test(a.getContentType())); if (i < 0 || pes + ax[i].getSize() > 3e6) return q; us[i] = 1; pes += ax[i].getSize(); return q + 'data:' + ax[i].getContentType() + ';base64,' + Utilities.base64Encode(ax[i].getBytes()); });
+  r.h = h.length > 5e6 ? '' : h; if (!r.h) r.t = o.text.slice(0, 60000); r.x = ax.map((a, k) => us[k] ? null : { k: k, n: String(a.getName() || 'adjunt').slice(0, 120), t: a.getContentType(), z: a.getSize() }).filter(Boolean).slice(0, 30); return r;
+}
+function mlLlista(o) {
+  o = o && typeof o === 'object' ? o : {}; const et = mlEt(), des = Math.max(0, Math.min(2000, Number(o.des) || 0)), C = mlCats(), q = String(o.q || '').replace(/[{}()"\\]/g, ' ').replace(/(^|\s)-?(?:in|label|is|has|rfc822msgid|list|deliveredto|category):\S*/gi, ' ').replace(/\bOR\b|\|/g, ' ').trim().slice(0, 80);
+  const filt = q || o.cat || o.f || o.u, qs = 'label:' + mlSlug(et.getName()) + (o.cat ? ' label:' + mlSlug(et.getName() + '/' + o.cat) : '') + (o.f ? ' is:starred' : '') + (o.u ? ' is:unread' : '') + (q ? ' ' + q : ''), T = filt ? GmailApp.search(qs, des, ML_PAG).filter(t => t.getLabels().some(l => l.getName() === et.getName())) : et.getThreads(des, ML_PAG);
+  const de = {}; C.forEach(c => { c.l.getThreads(0, 200).forEach(t => { (de[t.getId()] = de[t.getId()] || []).push(c.n); }); });
+  const M = T.length ? GmailApp.getMessagesForThreads(T) : [];
+  return { l: T.map((t, i) => { const ms = M[i], m = ms[ms.length - 1]; return Object.assign({ i: t.getId(), k: ms.length, d: m.getDate().getTime(), u: ms.some(x => x.isUnread()) ? 1 : 0, f: ms.some(x => x.isStarred()) ? 1 : 0, c: de[t.getId()] || [] }, mlMeta(m)); }), mes: T.length === ML_PAG ? 1 : 0, cats: C.map(c => c.n).sort(), nu: et.getUnreadCount() };
+}
+function safata(que, a, b) {
+  if (que === 'llista') { const r = mlLlista(a); if (!props().getProperty('mlOk')) { props().setProperty('mlOk', '1'); try { mlActiva(); } catch (e) { console.warn(e); } } return r; }
+  if (que === 'obre') { const t = mlConv(a), ms = t.getMessages().slice(-20), n = ms.length, r = { m: ms.map((m, i) => mlMissatge(m, i >= n - 2)) }; if (t.isUnread()) t.markRead(); return r; }
+  if (que === 'un') { const m = GmailApp.getMessageById(String(a)); mlConv(m.getThread().getId()); return mlMissatge(m, true); }
+  if (que === 'adj') { const m = GmailApp.getMessageById(String(a)); mlConv(m.getThread().getId()); const x = m.getAttachments({ includeInlineImages: true, includeAttachments: true })[Number(b)]; if (!x) throw new Error('Aquest adjunt ja no hi és'); if (x.getSize() > 15e6) throw new Error('L\'adjunt és massa gran. Obre\'l a Outlook'); return { n: String(x.getName() || 'adjunt'), t: x.getContentType(), b: Utilities.base64Encode(x.getBytes()) }; }
+  if (que === 'imatges') { const m = GmailApp.getMessageById(String(a)); mlConv(m.getThread().getId()); const h = String(m.getBody()).replace(/&amp;/g, '&'), l = (Array.isArray(b) ? b : []).map(String).filter(u => /^https:\/\/[^\s"'<>]{4,1500}$/.test(u) && h.indexOf(u) >= 0).slice(0, 25), r = {}; let z = 0;
+    if (l.length) UrlFetchApp.fetchAll(l.map(u => ({ url: u, muteHttpExceptions: true }))).forEach((x, i) => { try { const bl = x.getBlob(), by = bl.getBytes(), ct = String(bl.getContentType()); if (x.getResponseCode() === 200 && /^image\/(?:png|jpe?g|gif|webp)$/.test(ct) && by.length < 2e6 && (z += by.length) < 8e6) r[l[i]] = 'data:' + ct + ';base64,' + Utilities.base64Encode(by); } catch (e) {} }); return r; }
+  if (que === 'marca') { const t = mlConv(a); b = b && typeof b === 'object' ? b : {};
+    if (b.f === 1) { const ms = t.getMessages(); ms[ms.length - 1].star(); } else if (b.f === 0) t.getMessages().filter(m => m.isStarred()).forEach(m => m.unstar());
+    if (b.u === 1) t.markUnread(); else if (b.u === 0) t.markRead();
+    if (Array.isArray(b.c)) { const vol = b.c.map(mlNom).filter((x, i, l) => l.indexOf(x) === i), C = mlCats(), p = mlEt().getName() + '/', ja = t.getLabels().map(l => l.getName()).filter(n => n.indexOf(p) === 0).map(n => n.slice(p.length)); if (vol.length > 12) throw new Error('Massa categories');
+      vol.filter(n => ja.indexOf(n) < 0).forEach(n => { t.addLabel((C.find(c => c.n === n) || {}).l || GmailApp.createLabel(p + n)); }); ja.filter(n => vol.indexOf(n) < 0).forEach(n => { const c = C.find(x => x.n === n); if (c) t.removeLabel(c.l); }); }
+    return true; }
+  if (que === 'treuCat') { const c = mlCats().find(x => x.n === String(a)); if (c) c.l.deleteLabel(); return true; }   // només l'etiqueta: els correus es queden
+  throw new Error('No vàlid');
+}
+function mlNom(n) { n = String(n == null ? '' : n).replace(/[\/"\\<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30); if (!n) throw new Error('Falta el nom de la categoria'); return n; }
+function mlActiva() {
+  const vol = props().getProperty('mlOk') === '1' && si('Avisos de correu') && pushL().some(s => s.c), l = ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'reserva1');
+  if (vol && !l.length) ScriptApp.newTrigger('reserva1').timeBased().everyMinutes(5).create(); else l.slice(vol ? 1 : 0).forEach(t => ScriptApp.deleteTrigger(t)); return vol ? 1 : 0;
+}
+function correuNou() {
+  const S = pushL().filter(s => s.c), ara = new Date(), t = ara.getTime(), h = hDec(ara); if (!S.length || h < 7.5 || h >= 22.5 || !si('Avisos de correu')) return 0;
+  const p = props(), T = mlEt().getThreads(0, 15), ult = T.reduce((m, x) => Math.max(m, x.getLastMessageDate().getTime()), 0), vist = Number(p.getProperty('mlVist') || 0);
+  if (!vist) { p.setProperty('mlVist', String(ult || t)); return 0; } if (ult <= vist) return 0;
+  const l = []; T.filter(x => x.getLastMessageDate().getTime() > vist).forEach(x => x.getMessages().forEach(m => { if (m.getDate().getTime() > vist && m.isUnread()) l.push({ i: 'c|' + m.getId(), k: 'c', x: t + 12 * 36e5, u: x.getId() }); }));
+  let n = l.slice(0, 10);
+  if (n.length && !ambTorn(5000, () => { const c = avCua(), q = c.reduce((m, x) => Math.max(m, x.q + 1), segons()); n = n.filter(x => !c.some(y => y.i === x.i)).map(x => Object.assign(x, { q: q })); if (n.length) { pushDesa(pushLlegeix().map(s => s.c ? Object.assign(s, { r: 1 }) : s)); desaAvCua(c.concat(n)); } return 1; })) return 0;
+  p.setProperty('mlVist', String(ult)); if (n.length) tocaTots(S.map(s => s.d), 12 * 3600, true); return n.length;
+}
+function avisosCorreu(l) {
+  const r = []; l.forEach(x => { try { const m = GmailApp.getMessageById(x.i.slice(2)); if (!m || !m.isUnread()) return; mlConv(x.u); const o = mlMeta(m); r.push({ g: 'correu', tg: 'correu:' + x.i.slice(2), t: o.n, b: o.s, v: 'ml', s: sgSegur(o.s) || '', l: [{ i: x.i, u: x.u, x: x.x }] }); } catch (e) {} });
+  return r.length <= 4 ? r : [{ g: 'correu', tg: 'correu:tots', t: r.length + ' correus nous', b: r.map(x => x.t + ' · ' + x.b).join('\n').slice(0, 800), v: 'ml', s: '', l: r.map(x => x.l[0]) }];
 }
 const COLORS = { 'Uni': '#0b7a4b', 'Campus Virtual': '#c5221f', 'Teams UAB': '#0f6cbd', 'Estudi': '#4f7f1f', 'Nou': '#0b7a4b', 'Canviat': '#b45309', 'Eliminat': '#6b7570' };
 const TINTS = { 'Uni': '#e3f2ea', 'Campus Virtual': '#fce8e6', 'Teams UAB': '#e3edf7', 'Estudi': '#edf5e1', 'Nou': '#e3f2ea', 'Canviat': '#fdf0e0', 'Eliminat': '#eef0ef' };
