@@ -53,9 +53,9 @@
    ]
   },
   {
-   "name": "Entregues",
-   "short_name": "Entregues",
-   "url": "./?v=ent",
+   "name": "Safata",
+   "short_name": "Safata",
+   "url": "./?v=saf",
    "icons": [
     {
      "src": "sc-entregues.png",
