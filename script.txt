@@ -18,7 +18,7 @@ const ICS_URL = 'ENGANXA AQUÍ L\'ENLLAÇ DEL CAMPUS VIRTUAL';
 // =====================================================
 const WEB_ = 'https://rogerbr-2007.github.io/uab/';   // l'única adreça d'on es pot baixar una versió nova
 const BASE_ = 1;                                       // contracte entre carregador i nucli (vegeu tools/ACTUALITZA.md)
-const INT_V_ = '5.0';                                // versió del nucli enganxat (la posa tools/build.py)
+const INT_V_ = '5.1';                                // versió del nucli enganxat (la posa tools/build.py)
 const PERMISOS_ = ["CalendarApp", "DocumentApp", "DriveApp", "MailApp", "ScriptApp", "Session", "SpreadsheetApp", "Tasks", "UrlFetchApp"];                        // serveis de Google que ja té concedits aquest script (els posa tools/build.py)
 const V_OK_ = /^\d{1,3}\.\d{1,3}(\.\d{1,3})?$/, SHA_OK_ = /^[0-9a-f]{64}$/;
 const MIDA_MAX_ = 1500000;                             // caràcters del text baixat; avui en fa uns 330.000
@@ -142,7 +142,7 @@ function servidor_(e) {
   try { const r = R.E.doPost(e); if (b.f === 'dades') errataPassada_('doPost'); return r; }
   catch (x) {
     apuntaErrada_('doPost', x);
-    if (b.f !== 'dades') return json_({ error: 'La versió ' + R.p.v + ' de l\'script ha fallat. Es pot tornar a l\'anterior a Perfil → Dades i sincronització.' });
+    if (b.f !== 'dades') return json_({ error: 'La versió ' + R.p.v + ' de l\'script ha fallat. Es pot tornar a l\'anterior a Perfil → Sistema.' });
     R.info.act = INT_V_; return interna_(R.info).doPost(e);   // llegir es pot repetir sense por
   }
 }
@@ -278,7 +278,7 @@ const OPCIONS = [
   ['Temps per preparar-te (minuts)', '30', 'Per calcular l\'alarma del matí. 0 = no la mostra.'],
   ['Comences tard a partir de (hora)', '11', 'Si la primera classe és a aquesta hora o més tard, compta el trajecte de «comences tard»'],
   ['Esborrar tasques fetes després de (dies)', '30', ''],
-  ['Carpeta de Drive', 'UAB 2026-27', 'Carpeta del teu Drive amb una subcarpeta per assignatura. Buit = no en crea.'],
+  ['Carpeta de Drive', 'UAB 2026-27', 'Carpeta del teu Drive on es desa la còpia setmanal del full. Buit = sense còpies.'],
   ['Subcarpetes', 'Apunts; Pràctiques; Exàmens anteriors', "Dins de cada assignatura, separades per punt i coma."],
   ['Festius automàtics', 'sí', 'sí o no: inclou al curs els festius de Catalunya del calendari de Google']
 ];
@@ -309,7 +309,7 @@ function opcions() { const m = meu('opcions') || {}; return OPCIONS.map(o => OPC
 // {P}, {R}…: dates de les proves dins d'un text. Sense dades personals, el text surt sense data
 function ambDates(t, sg) { const m = (meu('textos') || {})[String(sg).toUpperCase()] || {}; return String(t).replace(/\{([A-Za-z])\}/g, (x, k) => typeof m[k] === 'string' ? m[k] : ''); }
 // Opcions que ja no es fan servir: no surten a Ajustos i no se'n fa cas (el valor desat es queda al full; les dels avisos al calendari, també)
-const OPC_AMAGA = ['Estil dels correus', 'Estil de l\'Inici'];
+const OPC_AMAGA = ['Estil dels correus', 'Estil de l\'Inici', 'Subcarpetes'];
 
 // =====================================================
 // INSTAL·LACIÓ I HORARI
@@ -412,8 +412,7 @@ function cadaHora() {
 function feinesDelDia() {
   try { fullConfig(); } catch (e) {} // afegeix al full les opcions noves de cada versió
   const cal = calendari(C('Calendari del Campus'));
-  if (cal) cal.getEvents(new Date(), new Date(Date.now() + 30 * 864e5)).forEach(creaTasca);
-  carpetes();
+  if (cal) cal.getEvents(new Date(), new Date(Date.now() + 30 * 864e5)).forEach(e => creaTasca(e));   // sense l'índex: el segon argument és el mode, i una de descartada tornava cada matí a Google Tasks
   ordenaTasques();
   actualitzaRegistre();
   try { guiesPdf(); } catch (e) { console.warn(e); }
@@ -465,7 +464,7 @@ function sincronitzaCampus_() {
     const ini = dataIcs(f.d), fi = new Date(ini.getTime() + 30 * 60000);
     const nt = titolNet(f.t, f.cat);
     // SC2: si el Campus repeteix la mateixa entrega (mateix títol i hora), només en queda una
-    const clauR = nt.titol.toLowerCase() + '|' + ini.getTime();
+    const clauR = nt.t0.toLowerCase() + '|' + ini.getTime();
     if (vist2[clauR]) { vistos[f.uid] = true; if (meus[f.uid]) { try { tancaTascaEliminada(f.uid); meus[f.uid].deleteEvent(); } catch (e) {} } return; }
     vist2[clauR] = 1;
     vistos[f.uid] = true;
@@ -492,10 +491,10 @@ function sincronitzaCampus_() {
       if (abans.getTime() !== ini.getTime()) { const hs = String(e.getTag('hist') || ''); e.setTag('hist', (hs ? hs + ';' : '') + (fmt(new Date(), 'dd/MM') + ': ' + fmt(abans, 'dd/MM HH:mm') + ' → ' + fmt(ini, 'dd/MM HH:mm')).slice(0, 60)); }
       const titAbans = e.getTitle();
       e.setTitle(nt.titol); e.setTime(ini, fi); e.setTag('raw', f.t);
-      canvis.push({ tipus: 'Canviat', u: f.uid, titol: nt.titol, d: ini, abans: abans.getTime() !== ini.getTime() ? abans : null, nomAbans: titAbans !== nt.titol ? titAbans : '' });
+      canvis.push({ tipus: 'Canviat', u: f.uid, titol: nt.titol, d: ini, abans: abans.getTime() !== ini.getTime() ? abans : null, nomAbans: titAbans !== nt.titol && titAbans !== nt.t0 ? titAbans : '' });
       if (e.getTag('nf') === 'a' && nt.venc && !nt.obre && ini > ara) { try { e.deleteTag('nf'); } catch (x) { e.setTag('nf', ''); } try { posaRec(e, REC_ENT); } catch (x) {} creaTasca(e); registra(e, nt.net); }
       else if (!nt.obre) actualitzaTasca(f.uid, e);
-    } else if (e.getTitle() !== nt.titol) e.setTitle(nt.titol);
+    } else if (e.getTitle() !== nt.titol) { nomFixa(e.getTitle(), nt.titol, String(f.uid), ymd(ini)); e.setTitle(nt.titol); }
     if (elim['elim_' + f.uid] && ini > ara) tornaDelCampus(f.uid, e);   // havia tornat i continuava tancada (4.6), o Google no va respondre
   });
   // Protecció: si el Campus torna buit, o hi falten de cop moltes entregues, no s'esborra res.
@@ -529,7 +528,8 @@ function titolNet(t, cat) {
   const venc = SUFIX.test(t) || PREF.test(t);
   const net = t.replace(/^\s*(?:venciment|data de venciment|data límit|termini)\s*(?:de la|del|de|d'|:|-|·)?\s*/i, '').replace(SUFIX, '').replace(OBRE, '').trim() || t;
   const a = nomCurt(cat);
-  return { titol: (a ? a + ' · ' : '') + (obre ? 'Obre: ' : '') + net, net: net, obre: obre, venc: venc };
+  const t0 = (a ? a + ' · ' : '') + (obre ? 'Obre: ' : '') + net;   // t0: com sortia fins a la 5.0. Les comparacions de sempre es fan amb net i t0, no amb el nom estàndard
+  return { titol: a ? nomAuto(t0) : t0, t0: t0, net: net, obre: obre, venc: venc };
 }
 function afegeixCanvis(llista) {
   const nous = llista.map(c => ({ t: Date.now(), tipus: c.tipus, titol: c.titol, dia: diaCurt(c.d),
@@ -573,6 +573,7 @@ function tasquesVencen(tot) {
   const viva = (t, e) => t.status !== 'completed' && !t.parent && t.due && !esperaDe(t) && !S.some(r => r.i === t.id || r.p === t.id) && !NO[curt('D|t|' + t.id)] && amagAuto(t, e);
   cal.getEvents(ara, new Date(ara.getTime() + 400 * 864e5)).forEach(e => {
     const u = e.getTag('uid'), id = u && P['t_' + u], t = id && id !== '1' && m[id]; if (!t || t.status === 'completed' || esAmag(e, A)) return;
+    if (t.title !== e.getTitle() && t.title === nomVell(e)) { const f = miraTasca(id); if (f.t && f.t.title === t.title) { Tasks.Tasks.patch({ title: e.getTitle() }, llistaId(), id); t.title = e.getTitle(); n++; } }   // 5.1: el nom estàndard, si ningú no l'havia canviat
     const nou = diaVenc(e), y = nou.slice(0, 10), d = String(t.due || '').slice(0, 10);
     if (d === y) { if (e.getTag('tm') === y) { e.setTag('td', y); e.deleteTag('tm'); } return; }
     if (e.getTag('td') === y || !viva(t, e)) return;
@@ -623,15 +624,15 @@ function ordenaTasques() {
   let prev = null;
   ordena(pendents()).forEach(t => { Tasks.Tasks.move(ll, t.id, prev ? { previous: prev } : {}); prev = t.id; });
 }
-// L2: còpia setmanal del full de configuració (es guarden les 4 últimes)
+// L2: còpia setmanal del full de configuració. Al Drive no s'hi esborra mai res: les antigues s'hi queden
 function copiaFull() {
-  const id = props().getProperty('cfgId'), arrel = carpetaArrel();
-  if (!id || !arrel) return;
+  const id = props().getProperty('cfgId'), arrel = id && carpetaArrel(true);
+  if (!arrel) return;
   const it = arrel.getFoldersByName('Còpies del full'), dest = it.hasNext() ? it.next() : arrel.createFolder('Còpies del full');
   DriveApp.getFileById(id).makeCopy('Configuració · ' + fmt(new Date(), 'yyyy-MM-dd'), dest);
-  const fs = [], f = dest.getFiles();
-  while (f.hasNext()) fs.push(f.next());
-  fs.sort((a, b) => b.getDateCreated() - a.getDateCreated()).slice(4).forEach(x => x.setTrashed(true));
+  // Se'n guarden quatre. Només es treuen les que fa l'script (pel nom exacte): cap altre fitxer de la carpeta
+  const fs = [], fi = dest.getFiles(); while (fi.hasNext()) { const x = fi.next(); if (/^Configuració · \d{4}-\d\d-\d\d$/.test(x.getName())) fs.push(x); }
+  fs.sort((a, b) => a.getName() < b.getName() ? 1 : -1).slice(4).forEach(x => x.setTrashed(true));
 }
 function netejaTasques() {
   const dies = num('Esborrar tasques fetes després de (dies)');
@@ -667,8 +668,9 @@ function guiesPdf() {
       [url, url.replace('/html/', '/pdf/')].some(u => { const res = UrlFetchApp.fetch(u, { muteHttpExceptions: true, followRedirects: true }); const ct = String(res.getHeaders()['Content-Type'] || res.getHeaders()['content-type'] || ''); if (res.getResponseCode() === 200 && /pdf/i.test(ct)) { blob = res.getBlob(); return true; } return false; });
       if (!blob) return;
       const a = filaAs(SG);
-      const id = a ? (String(urlCarpeta(a[0]) || '').match(/folders\/([\w-]+)/) || [])[1] : null;
-      const f = (id ? DriveApp.getFolderById(id) : (carpetaArrel() || DriveApp.getRootFolder())).createFile(blob.setName('Guia docent' + (SG ? ' · ' + SG : '') + '.pdf'));
+      const id = a ? (String(carpDrive(a[0]) || '').match(/folders\/([\w-]+)/) || [])[1] : null;
+      const dest = id ? DriveApp.getFolderById(id) : carpetaArrel(); if (!dest) return;
+      const f = dest.createFile(blob.setName('Guia docent' + (SG ? ' · ' + SG : '') + '.pdf'));
       fets[url] = f.getUrl();
     } catch (e) { console.warn('Guia ' + url + ': ' + e); }
   });
@@ -817,7 +819,7 @@ function dadesDia(dia, perMati, app, ref) {
     actualitzat: fmt(ara, 'HH:mm')
   };
 }
-// U1: carpeta de Drive de l'assignatura, per la sigla del títol («IE · Gran grup», «DSAPP - GG»)
+// U1: carpeta de l'assignatura (la de l'estudiant), per la sigla del títol («IE · Gran grup», «DSAPP - GG»)
 // Sense separador («Examen parcial Didàctica») no hi ha sigla escrita: es busca l'assignatura pel nom i, si no surt clara, no n'hi ha
 function siglaDe(ev) {
   const t = String(ev.getTitle() || ''), p = t.split(/\s+[·\-–]\s+/); if (p.length > 1 && /^Estudi$/i.test(p[0].trim())) return p[0].trim();
@@ -977,7 +979,7 @@ const NOMS_SG = { OIG: ['organitzacio', 'grups'], DSAPP: ['disseny', 'seguiment'
 let ASSIG_R = null;
 function apuntsDe(ev) {
   const sg = siglaDe(ev).toUpperCase();
-  if (!sg || !String(C('Carpeta de Drive') || '').trim()) return '';
+  if (!sg) return '';
   try {
     if (!ASSIG_R) ASSIG_R = full('Assignatures').getDataRange().getValues().slice(1);
     const r = filaAs(sg);
@@ -1045,12 +1047,12 @@ function examensProxims(dia, dies) {
   if (!uni) return [];
   const ara = new Date(), fins = new Date(dia.getTime() + (dies || 14) * 864e5);
   // SC6: les proves que publica el Campus (qüestionaris, exàmens) també compten com a proves
-  const nUni = C('Calendari de classes'), tot = llegeixProves(dia, fins, true).filter(x => x.e.noms ? !esRecuperacio(x.e) : x.nom === nUni ? esExamen(x.e) : !esRecuperacio(x.e)), ja = tot.filter(x => x.nom === nUni).map(x => x.e.getTitle().toLowerCase());
-  const evs = tot.filter(x => x.nom === nUni || x.e.cv || ja.indexOf(x.e.getTitle().toLowerCase()) < 0).map(x => x.e);
+  const nUni = C('Calendari de classes'), tot = llegeixProves(dia, fins, true).filter(x => x.e.noms ? !esRecuperacio(x.e) : x.nom === nUni ? esExamen(x.e) : !esRecuperacio(x.e)), ja = tot.filter(x => x.nom === nUni).map(x => nomVell(x.e).toLowerCase());
+  const evs = tot.filter(x => x.nom === nUni || x.e.cv || ja.indexOf(nomVell(x.e).toLowerCase()) < 0).map(x => x.e);
   evs.sort((a, b) => a.getStartTime() - b.getStartTime());
   return evs.map(ex => {
     const s = ex.getStartTime();
-    const blocs = uni.getEvents(new Date(s.getTime() - 15 * 864e5), s).filter(b => (ex.noms || [ex.getTitle()]).some(n => b.getTitle() === 'Estudi · ' + n));
+    const blocs = uni.getEvents(new Date(s.getTime() - 15 * 864e5), s).filter(b => (ex.noms || [ex.getTitle()]).concat(ex.getTag('orig') || []).some(n => b.getTitle() === 'Estudi · ' + n));
     const pi = provaInfo(ex);
     return Object.assign({ titol: ex.getTitle(), sg: siglaDe(ex), y: ymd(s), pes: pi.pes, min: pi.min, quan: dataCat(s) + (ex.isAllDayEvent() ? '' : ' · ' + fmt(s, 'H:mm')) + (ex.getLocation() ? ' · ' + ex.getLocation() : ''),
       dies: Math.max(0, diesEntre(dia, s)), blocs: blocs.length, fets: blocs.filter(b => b.getEndTime() < ara).length }, mitjanit(ex), ex.noms ? { alt: ex.noms.filter(n => n !== ex.getTitle()) } : {}, ex.cv ? { u: String(ex.cv.getTag('uid') || '') } : !ex.noms && ex.getTag('uid') ? { cu: String(ex.getTag('uid')) } : {});
@@ -1140,7 +1142,6 @@ function ordreInici() {
   return l;
 }
 function dadesApp() {
-  APP_MODE = true;
   const avui = inici(new Date()), ara = new Date(), aY = ymd(avui);
   const amT = amagTasques(), pend = totes(false).filter(t => t.status !== 'completed' && !amT(t)), per = {}, SR = new Map(series().filter(r => r.i).map(r => [r.i, r]));
   pend.forEach(t => { per[t.id] = t; });
@@ -1188,7 +1189,7 @@ function desaCau(c, k, js, seg, t0) { if (js.length < 95000 && Number(c.get('app
 function treuCaches() { try { CacheService.getScriptCache().put('appCanvi', String(Date.now()), 600); } catch (e) {} try { CacheService.getScriptCache().removeAll(['appLent', 'appTot', 'appSet']); } catch (e) {} }
 // Quan canvies alguna cosa (full, accions de l'app…) apuntem l'hora: així l'app sap que ha de tornar a llegir
 function oblidaApp() { treuCaches(); try { props().setProperty('dVer', String(Date.now())); } catch (e) {} }
-const VERSIO_SCRIPT = '5.0';
+const VERSIO_SCRIPT = '5.1';
 function resum(txt) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, txt, Utilities.Charset.UTF_8)); }
 // Càrrega intel·ligent: l'app diu de quan són les seves dades. Si des d'aleshores no ha canviat res, responem «igual».
 // Mira poques coses i ràpides: el dia, la versió, l'hora de l'últim canvi apuntat i si hi ha cap tasca tocada.
@@ -1214,7 +1215,7 @@ function setmanaApp(avui) {
 }
 // Cada 30 minuts: deixa les dades a punt i, si el calendari o el Campus han canviat, ho apunta perquè l'app ho llegeixi
 function preparaApp() {
-  treuCaches(); APP_MODE = true;
+  treuCaches();
   const av = inici(new Date()), L = dadesLentes(av);
   let S = []; try { S = setmanaApp(av); } catch (e) {}
   const h = resum(JSON.stringify([(L.entregues || []).map(x => [x.titol, x.ymd, x.quan, x.tid, x.desc, x.feta]), (L.examens || []).map(x => [x.titol, x.quan]), L.assig, L.info, L.curs, L.enllacos, S]));
@@ -1280,7 +1281,7 @@ function dadesLentes(avui) {
   if (!ldrive) { try { const f = carpetaArrel(); if (f) { ldrive = f.getUrl(); p.setProperty('urlDrive', ldrive); } } catch (e) {} }
   let AV = []; try { AV = filesTaula('Avaluació'); } catch (e) {}   // es llegeix un sol cop i es passa a tothom que la necessita
   let AU = []; try { AU = canvisAula(avui).concat(canvisAula(mesD(avui, 1))); } catch (e) {}   // les apps d'abans només entenen les d'avui (canvisAula)
-  const o = { _dia: aY, _v: VERSIO_SCRIPT, pvU: 1, amag: amagLlista(), avalCols: M_COM ? TAULES['Avaluació'] : 8, entregues: entregues, examens: examens, assig: assig, curs: curs, completades: comp, notes: notesIndex(),
+  const o = { _dia: aY, _v: VERSIO_SCRIPT, pvU: 1, noms: 1, amag: amagLlista(), avalCols: M_COM ? TAULES['Avaluació'] : 8, entregues: entregues, examens: examens, assig: assig, curs: curs, completades: comp, notes: notesIndex(),
     info: llegeixInfo(),
     proves: (() => { try { return provesCurs(avui, AV); } catch (e) { return []; } })(), tancades: Object.keys(TANC), cursNou: (() => { try { return cursNou(NOMS_AS); } catch (e) { return null; } })(), cursFet: (() => { try { const f = JSON.parse(p.getProperty('cursFet') || 'null'); return f && Date.now() - f.t < 30 * 864e5 ? { t: f.t, curs: String(f.curs), n: (f.tancades || []).length } : null; } catch (e) { return null; } })(), expedient: (() => { try { return filesTaula('Expedient'); } catch (e) { return []; } })(), expCols: migraMencio() ? 6 : 5, recupera: recNecessaries(AV), aval: AV, recAuto: (() => { try { return recAutoApp(AV); } catch (e) { return { no: {}, nr: {} }; } })(), esperen: (() => { try { return esperenNota(avui, AV); } catch (e) { return []; } })(),
     assist: (() => { try { return assistencia(avui); } catch (e) { return []; } })(), faltes: (() => { const F = faltes(); return Object.keys(F).map(k => ({ k: k, s: F[k].s, t: F[k].t, y: F[k].y })); })(),
@@ -1328,7 +1329,7 @@ function errorEntenedor(x) {
   if (/maximum execution time|temps màxim/i.test(m)) return 'S\'ha superat el temps d\'execució. Es torna a provar la propera hora.';
   if (/authoriz|autoritz|permission|permís/i.test(m)) return 'Falten permisos: obre l\'script i executa actualitza.';
   if (/Address unavailable|DNS|timeout|Timeout/i.test(m)) return 'Problema de connexió de Google. Es torna a provar automàticament.';
-  return 'Error a «' + (x && x.nom || '?') + '». Si es repeteix: Perfil → Dades i sincronització → Copia l\'informe.';
+  return 'Error a «' + (x && x.nom || '?') + '». Si es repeteix: Perfil → Sistema → Copia l\'informe.';
 }
 // FO3: un error que després ha anat bé queda com a «resolt sol» i ja no demana fer res
 function errResolts(nom) {
@@ -1343,11 +1344,10 @@ function errResolt(x, memo) {
 function revisio() {
   const p = props(), prob = [];
   // FO2: primer mira de refer-les sol; només ho diu si no se n'ha sortit
-  try { const a = asseguraActivadors(true); if (a.falten.length) prob.push('No s\'han pogut restablir les tasques automàtiques (' + a.falten.map(nomActivador).join(', ') + '). A l\'app: Perfil → Dades i sincronització → Revisa el sistema.'); } catch (e) {}
-  if (Date.now() - Number(p.getProperty('estatCampus') || 0) > 6 * 36e5) prob.push('Fa més de 6 hores que no es llegeix el Campus. A l\'app: Perfil → Dades i sincronització → Revisa el sistema.');
+  try { const a = asseguraActivadors(true); if (a.falten.length) prob.push('No s\'han pogut restablir les tasques automàtiques (' + a.falten.map(nomActivador).join(', ') + '). A l\'app: Perfil → Sistema → Revisa el sistema.'); } catch (e) {}
+  if (Date.now() - Number(p.getProperty('estatCampus') || 0) > 6 * 36e5) prob.push('Fa més de 6 hores que no es llegeix el Campus. A l\'app: Perfil → Sistema → Revisa el sistema.');
   if (clauApp().length < 32 && !CLAU_ERR) prob.push('Falta la clau de l\'app: executa actualitza a l\'script.');
   ['Calendari de classes', 'Calendari del Campus'].forEach(n => { try { if (C(n) && !calendari(C(n))) prob.push('No s\'ha trobat el calendari «' + C(n) + '» (' + n + ').'); } catch (e) {} });
-  try { if (String(C('Carpeta de Drive') || '').trim() && !carpetaArrel()) prob.push('No s\'ha trobat la carpeta de Drive.'); } catch (e) {}
   p.setProperty('revisio', JSON.stringify({ t: Date.now(), ok: !prob.length, prob: prob }));
   // Es veu a la campana (el detall és a Estat). El del Campus ja ho diu l'avís de l'Inici: no s'hi repeteix
   const q = prob.filter(x => !/^Fa més de 6 hores/.test(x)); if (q.length) campPosa({ i: 'rev', k: 'est', q: q[0].slice(0, 160) }); else campTreu('rev');
@@ -1465,10 +1465,10 @@ function doPost(e) {
     try { desaCau(cache, 'appTot', js, 90, t0); } catch (e) {}
     return ContentService.createTextOutput(js).setMimeType(ContentService.MimeType.JSON);
   }
-  const acc = { noFeina: noFeina, fesTasca: fesTasca, biblio: biblio, llegit: llegit, tancaAssig: tancaAssig, reobre: reobre, revisa: revisa, falta: falta, recupera: recupera, historial: historial, desfesCanvi: desfesCanvi, taules: taules, desaFila: desaFila, esborraFila: esborraFila, desaOpcio: desaOpcio, completaTasca: completaTasca, ajorna: ajorna, entregada: entregada, desfesEntrega: desfesEntrega, afegeixTasca: afegeixTasca, afegeixTasques: afegeixTasques, espera: espera, desfes: desfes, editaTasca: editaTasca, creaBloc: creaBloc, mouBloc: mouBloc, creaEsdeveniment: creaEsdeveniment, notaClasse: notaClasse, afegeixInfo: afegeixInfo, afegeixEntrega: afegeixEntrega, netejaFetes: netejaFetes, esborraTasca: esborraTasca, sincronitzaAra: sincronitzaAra, opcio: opcio, arregla: arregla, clauNova: clauNova, clauConfirma: clauConfirma, comencaCurs: comencaCurs, desfesCurs: desfesCurs, fixa: fixa, editaDates: editaDates, vist: vist, pushClau: pushClau, pushAlta: pushAlta, pushBaixa: pushBaixa, pushProva: pushProva, amaga: amaga, agendaRev: agendaRev, avisos: avisos, avisosOk: avisosOk };
+  const acc = { noFeina: noFeina, fesTasca: fesTasca, biblio: biblio, llegit: llegit, tancaAssig: tancaAssig, reobre: reobre, revisa: revisa, falta: falta, recupera: recupera, historial: historial, desfesCanvi: desfesCanvi, taules: taules, desaFila: desaFila, esborraFila: esborraFila, desaOpcio: desaOpcio, completaTasca: completaTasca, ajorna: ajorna, entregada: entregada, desfesEntrega: desfesEntrega, afegeixTasca: afegeixTasca, afegeixTasques: afegeixTasques, espera: espera, desfes: desfes, editaTasca: editaTasca, creaBloc: creaBloc, mouBloc: mouBloc, creaEsdeveniment: creaEsdeveniment, notaClasse: notaClasse, afegeixInfo: afegeixInfo, afegeixEntrega: afegeixEntrega, netejaFetes: netejaFetes, esborraTasca: esborraTasca, sincronitzaAra: sincronitzaAra, opcio: opcio, arregla: arregla, clauNova: clauNova, clauConfirma: clauConfirma, comencaCurs: comencaCurs, desfesCurs: desfesCurs, fixa: fixa, editaDates: editaDates, vist: vist, pushClau: pushClau, pushAlta: pushAlta, pushBaixa: pushBaixa, pushProva: pushProva, amaga: amaga, agendaRev: agendaRev, noms: noms, avisos: avisos, avisosOk: avisosOk };
   if (typeof b.f !== 'string' || !Object.prototype.hasOwnProperty.call(acc, b.f)) return json({ error: 'acció' });
   if (b.a != null && !Array.isArray(b.a)) return json({ error: 'acció' });
-  try { const r = (b.f === 'afegeixTasca' && typeof b.l === 'string' ? afegeixUna(b.a || [], b.l) : acc[b.f].apply(null, b.a || [])); if (/entregada|desfes|desfesEntrega|creaBloc|mouBloc|notaClasse|sincronitzaAra|creaEsdeveniment|afegeixInfo|afegeixEntrega|netejaFetes|opcio|desaOpcio|falta|recupera|desfesCanvi|noFeina|fesTasca|tancaAssig|reobre|arregla|comencaCurs|desfesCurs|fixa|amaga|agendaRev/.test(b.f)) oblidaApp(); else if (!/^avisos/.test(b.f)) { try { const cc = CacheService.getScriptCache(); cc.put('appCanvi', String(Date.now()), 600); cc.remove('appTot'); } catch (e) {} } return json({ ok: r }); } catch (x) { return json({ error: senseToken(x && x.message || x).slice(0, 300) }); }
+  try { const r = (b.f === 'afegeixTasca' && typeof b.l === 'string' ? afegeixUna(b.a || [], b.l) : acc[b.f].apply(null, b.a || [])); if (/entregada|desfes|desfesEntrega|creaBloc|mouBloc|notaClasse|sincronitzaAra|creaEsdeveniment|afegeixInfo|afegeixEntrega|netejaFetes|opcio|desaOpcio|falta|recupera|desfesCanvi|noFeina|fesTasca|tancaAssig|reobre|arregla|comencaCurs|desfesCurs|fixa|amaga|agendaRev/.test(b.f)) oblidaApp(); else if (!/^avisos|^noms$/.test(b.f)) { try { const cc = CacheService.getScriptCache(); cc.put('appCanvi', String(Date.now()), 600); cc.remove('appTot'); } catch (e) {} } return json({ ok: r }); } catch (x) { return json({ error: senseToken(x && x.message || x).slice(0, 300) }); }
 }
 // FL1–FL5: llistes desplegables, avís d'enllaços mal posats, columnes protegides i pestanyes en ordre
 function organitzaFull(ss) {
@@ -1653,6 +1653,7 @@ function afegeixEntrega(titol, ymdS, hora, sg) {
   const cal = calendari(C('Calendari del Campus')); if (!cal) throw new Error('No s\'ha trobat el calendari del Campus');
   const d = new Date(ymdS + 'T12:00:00'), ini = hm(d, /^\d{1,2}:\d{2}$/.test(String(hora || '')) ? hora : '23:59'), SG = String(sg || '').trim().toUpperCase().slice(0, 12);
   const ev = cal.createEvent((SG ? SG + ' · ' : '') + t, ini, new Date(ini.getTime() + 30 * 60000), { description: 'Entrega pròpia (afegida des de l\'app).\nCreat per UAB automàtic.' });
+  if (nomAuto(ev.getTitle()) !== ev.getTitle()) ev.setTitle(nomAuto(ev.getTitle()));
   ev.setTag('uid', 'propia_' + Utilities.getUuid().slice(0, 12)); ev.setTag('raw', t); ev.setTag('cat', '');
   posaRec(ev, [1440]);
   creaTasca(ev);
@@ -1676,10 +1677,10 @@ function esborraTasca(id, mode) {
 function canvisAula(dia) {
   const uni = calendari(C('Calendari de classes')); if (!uni) return [];
   const fi = mesD(dia, 1), ab = mesD(dia, -7), abf = mesD(ab, 1);
-  const abans = {}; uni.getEvents(ab, abf).forEach(e => { if (e.getLocation()) abans[e.getTitle() + '|' + fmt(e.getStartTime(), 'HH:mm')] = e.getLocation(); });
-  return uni.getEvents(dia, fi).filter(e => !e.isAllDayEvent() && e.getLocation() && !/^Estudi/.test(e.getTitle())).map(e => {
-    const a = abans[e.getTitle() + '|' + fmt(e.getStartTime(), 'HH:mm')];
-    return a && norm(a) !== norm(e.getLocation()) ? { titol: e.getTitle(), h: fmt(e.getStartTime(), 'H:mm'), abans: a, ara: e.getLocation(), y: ymd(dia) } : null;
+  const abans = {}; uni.getEvents(ab, abf).forEach(e => { if (nomLloc(e)) abans[nomVell(e) + '|' + fmt(e.getStartTime(), 'HH:mm')] = nomLloc(e); });
+  return uni.getEvents(dia, fi).filter(e => !e.isAllDayEvent() && nomLloc(e) && !/^Estudi/.test(e.getTitle())).map(e => {
+    const o = nomVell(e), a = abans[o + '|' + fmt(e.getStartTime(), 'HH:mm')];
+    return a && norm(a) !== norm(e.getLocation()) ? Object.assign({ titol: e.getTitle(), h: fmt(e.getStartTime(), 'H:mm'), abans: a, ara: e.getLocation(), y: ymd(dia) }, o !== e.getTitle() ? { o: o } : {}) : null;   // o: el nom d'abans, per no repetir un avís ja vist
   }).filter(Boolean);
 }
 function desfes(id) { const ll = llistaId(); Tasks.Tasks.patch({ status: 'needsAction', completed: null }, ll, id); totes(true).filter(t => t.parent === id).forEach(t => Tasks.Tasks.patch({ status: 'needsAction', completed: null }, ll, t.id)); props().deleteProperty('af_' + id); serieDesfeta(id); return true; }
@@ -1722,7 +1723,7 @@ function creaEsdeveniment(titol, ymdS, hora, minuts) {
 // Z6: nota de classe al Doc «Notes de classe · SIGLA», dins la carpeta de l'assignatura
 function notaClasse(sigla, classe, text) {
   const SG = String(sigla || '').toUpperCase(), r = filaAs(SG);
-  const url = r ? urlCarpeta(r[0]) : '', id = (String(url).match(/folders\/([\w-]+)/) || [])[1];
+  const url = r ? carpDrive(r[0]) : '', id = (String(url).match(/folders\/([\w-]+)/) || [])[1];
   const carpeta = id ? DriveApp.getFolderById(id) : (carpetaArrel() || DriveApp.getRootFolder()), nom = 'Notes de classe · ' + (SG || 'UAB');
   const it = carpeta.getFilesByName(nom);
   let doc;
@@ -1767,44 +1768,15 @@ function entregada(id) {
   if (tc) { posaTancada(id, 'e'); try { Tasks.Tasks.patch({ status: 'completed' }, ll, id); } catch (e) { console.warn(e); } }   // «La vaig entregar»: l'script ja l'havia tancada
   else { if (terminiMs(t0.notes) && terminiMs(t0.notes) <= Date.now()) posaTancada(id, 'e'); Tasks.Tasks.patch({ status: 'completed' }, ll, id); }
   try { apagaFetesCalendari(); } catch (e) { console.warn(e); }
-  let n = 0;
-  try { n = arxivaEntrega(Tasks.Tasks.get(ll, id).title); } catch (e) { console.warn(e); }
   serieFeta(id, null);
-  return { arxivats: n };
-}
-// Q6: els fitxers de «Pràctiques» que porten el nom de l'entrega van a «Pràctiques/Entregades»
-function arxivaEntrega(titol) {
-  const p = String(titol).split(' · '), SG = siglaTasca(titol), clau = norm(p.slice(SG ? 1 : 0).join(' ')).replace(/^(entrega|lliurament)\s+/, '');
-  if (!SG || clau.length < 4) return 0;
-  const r = filaAs(SG);
-  const id = r ? (String(urlCarpeta(r[0])).match(/folders\/([\w-]+)/) || [])[1] : null;
-  if (!id) return 0;
-  const it = DriveApp.getFolderById(id).getFoldersByName('Pràctiques');
-  if (!it.hasNext()) return 0;
-  const prac = it.next(), dest = (() => { const d = prac.getFoldersByName('Entregades'); return d.hasNext() ? d.next() : prac.createFolder('Entregades'); })();
-  let n = 0;
-  const fs = prac.getFiles();
-  while (fs.hasNext()) { const f = fs.next(); if (norm(f.getName()).indexOf(clau) >= 0) { f.moveTo(dest); n++; } }
-  return n;
+  return { arxivats: 0 };
 }
 // A7: desfà «Entregada»: torna la tasca a pendent i els fitxers a Pràctiques
 function desfesEntrega(id) {
   // Vençuda: no torna a la llista (el Campus ja no la deixaria entregar), només deixa de constar com a entregada
   if (tancades2().some(x => x[0] === id)) posaTancada(id, 'x'); else desfes(id);
   try { apagaFetesCalendari(); } catch (e) { console.warn(e); }
-  let n = 0;
-  try {
-    const titol = Tasks.Tasks.get(llistaId(), id).title, p = String(titol).split(' · '), SG = siglaTasca(titol), clau = norm(p.slice(SG ? 1 : 0).join(' ')).replace(/^(entrega|lliurament)\s+/, '');
-    if (!SG || clau.length < 4) return { tornats: 0 };
-    const r = filaAs(SG);
-    const fid = r ? (String(urlCarpeta(r[0])).match(/folders\/([\w-]+)/) || [])[1] : null;
-    if (!fid) return { tornats: 0 };
-    const it = DriveApp.getFolderById(fid).getFoldersByName('Pràctiques'); if (!it.hasNext()) return { tornats: 0 };
-    const prac = it.next(), d = prac.getFoldersByName('Entregades'); if (!d.hasNext()) return { tornats: 0 };
-    const fs = d.next().getFiles();
-    while (fs.hasNext()) { const f = fs.next(); if (norm(f.getName()).indexOf(clau) >= 0) { f.moveTo(prac); n++; } }
-  } catch (e) { console.warn(e); }
-  return { tornats: n };
+  return { tornats: 0 };
 }
 function norm(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
 // Tasca ràpida des del tauler (N3)
@@ -1892,7 +1864,7 @@ function campCua() { const l = llegeix('camp'); return Array.isArray(l) ? l.filt
 function campDesa(l) { const p = props(); if (l.length) p.setProperty('camp', JSON.stringify(l.slice(-12))); else p.deleteProperty('camp'); p.setProperty('dVer', String(Date.now())); try { CacheService.getScriptCache().remove('appTot'); } catch (e) {} }
 function campPosa(o) { campDesa(campCua().filter(x => x.i !== o.i).concat([Object.assign({ t: Date.now() }, o)])); }
 function campTreu(i) { const l = campCua(), n = l.filter(x => x.i !== i); if (n.length !== l.length) campDesa(n); }
-function aulaId(c) { return ('a|' + c.y + '|' + c.h + '|' + norm(c.titol).slice(0, 40) + '|' + norm(c.ara).slice(0, 30)); }   // si l'aula torna a canviar, és una altra cosa
+function aulaId(c) { return ('a|' + c.y + '|' + c.h + '|' + norm(c.o || c.titol).slice(0, 40) + '|' + norm(c.ara).slice(0, 30)); }   // si l'aula torna a canviar, és una altra cosa
 function campApp(aules) {
   try { const vs = llegeix('campVist'), a = ymd(new Date()); return campCua().concat((aules || []).filter(c => c.y >= a).map(c => ({ i: aulaId(c), k: 'aula', s: c.titol, y: c.y, h: c.h, l: c.ara, a: c.abans })).filter(x => vs.indexOf(x.i) < 0)); } catch (e) { return []; }
 }
@@ -1933,48 +1905,41 @@ function correuBenvinguda(url) {
 }
 
 // =====================================================
-// 9. CARPETES DE DRIVE (N1)
+// 9. CARPETES
 // =====================================================
-let URLS = null, CARP_FET = false, APP_MODE = false;
-function carpetaArrel() {
-  const nom = String(C('Carpeta de Drive') || '').trim();
+let URLS = null;
+// 5.1: les carpetes de les assignatures són les de l'estudiant (l'enllaç és a la pestanya Enllaços, amb la marca CARP_MARCA al final). L'script no en crea cap al Drive ni n'esborra, mou, reanomena o comparteix res.
+// Del Drive només en queda la carpeta de les còpies del full. «crea»: només quan s'hi ha de desar una còpia. Es recorda per l'id: es pot reanomenar i moure sense que se'n torni a fer cap
+function carpetaArrel(crea) {
+  const nom = String(C('Carpeta de Drive') || '').trim(), p = props();
   if (!nom) return null;
-  const id = props().getProperty('drvArrel');
-  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) { if (f.getName() !== nom) f.setName(nom); return f; } } catch (e) {} }
+  const id = p.getProperty('drvArrel'), n0 = p.getProperty('drvNom');
+  if (id && (n0 == null || n0 === nom)) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) { if (n0 == null) p.setProperty('drvNom', nom); return f; } } catch (e) {} }
   const it = DriveApp.getRootFolder().getFoldersByName(nom);
-  const f = it.hasNext() ? it.next() : DriveApp.getRootFolder().createFolder(nom);
-  props().setProperty('drvArrel', f.getId());
+  const f = it.hasNext() ? it.next() : crea ? DriveApp.getRootFolder().createFolder(nom) : null;
+  if (f) { p.setProperty('drvArrel', f.getId()); p.setProperty('drvNom', nom); p.deleteProperty('urlDrive'); }
   return f;
 }
-function carpetes() {
-  CARP_FET = true;
-  const arrel = carpetaArrel(), sh = full('Assignatures');
-  if (!arrel || !sh || sh.getLastRow() < 2) return;
-  const subs = String(C('Subcarpetes') || '').split(';').map(x => x.trim()).filter(Boolean);
-  const vals = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues();
-  URLS = {};
-  vals.forEach((r, i) => {
-    if (!r[0]) return;
-    const nom = String(r[1] || r[0]).trim(), m = String(r[2] || '').match(/folders\/([\w-]+)/);
-    let f = null;
-    if (m) { try { f = DriveApp.getFolderById(m[1]); if (f.isTrashed()) f = null; } catch (e) { f = null; } }
-    if (!f) {
-      const it = arrel.getFoldersByName(nom);
-      f = it.hasNext() ? it.next() : arrel.createFolder(nom);
-      subs.forEach(s => { if (!f.getFoldersByName(s).hasNext()) f.createFolder(s); });
-      sh.getRange(i + 2, 3).setValue(f.getUrl());
-    } else if (f.getName() !== nom) f.setName(nom);
-    URLS[r[0]] = f.getUrl();
-  });
-}
-function urlCarpeta(cat) {
+// La carpeta de Drive que una versió anterior va fer per a l'assignatura, si encara és al full: només es llegeix
+function carpDrive(cat) {
   if (!cat || !String(C('Carpeta de Drive') || '').trim()) return '';
   if (!URLS) {
     URLS = {};
     try { full('Assignatures').getDataRange().getValues().slice(1).forEach(r => { if (r[0] && /folders\//.test(String(r[2]))) URLS[r[0]] = String(r[2]); }); } catch (e) {}
   }
-  if (!URLS[cat] && !CARP_FET && !APP_MODE) { try { carpetes(); } catch (e) { console.warn(e); } }
   return URLS[cat] || '';
+}
+const CARP_MARCA = '#unipla-carpeta-';
+let CARP_M = null;
+// La carpeta de l'estudiant per a una assignatura del Campus, o res
+function urlCarpeta(cat) {
+  if (!cat) return '';
+  if (!CARP_M) {
+    CARP_M = {};
+    llegeixFull('Enllaços', 2).forEach(r => { const u = String(r[1]).trim(), k = u.lastIndexOf(CARP_MARCA), n = k > 0 ? u.slice(0, k) : ''; if (/^https:\/\/(?![^\/?#]*@)[a-z0-9.-]+\.[a-z]{2,}(?::\d+)?(?:[\/?#][^\s"'<>\\]*)?$/i.test(n)) CARP_M[u.slice(k + CARP_MARCA.length).toUpperCase()] = n; });
+  }
+  const K = String(nomCurt(cat) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return K && Object.prototype.hasOwnProperty.call(CARP_M, K) ? CARP_M[K] : '';
 }
 
 // =====================================================
@@ -2009,14 +1974,17 @@ function sincronitzaCronograma() {
       const hi = llegeixHora(r[1]), hf = llegeixHora(r[2]);
       if (hi == null && /^lectura\s*:/i.test(String(r[4]).trim())) { lectura(id, dia, String(r[3]).trim(), String(r[4]).trim()); return; }
       const titol = (String(r[3]).trim() ? String(r[3]).trim() + ' · ' : '') + String(r[4]).trim();
-      const sig = [ymd(dia), hi, hf, titol, r[6]].join('|'), k = 'cr_' + id;
+      const nouT = nomAuto(titol), sig = [ymd(dia), hi, hf, titol, r[6]].join('|'), k = 'cr_' + id;   // la signatura no canvia: ni la 5.1 ni la 5.0 no refan cap classe pel nom
       let prev = null;
       try { prev = JSON.parse(props().getProperty(k) || 'null'); } catch (e) {}
-      if (prev && prev.s === sig) { if (!prev.d && prev.e && posades < 60) { posades++; try { const e0 = uni.getEventById(prev.e); if (e0) e0.setDescription(descCr(r[3], String(r[6] || ''))); } catch (e) {} prev.d = 1; props().setProperty(k, JSON.stringify(prev)); } return; }
+      if (prev && prev.s === sig) {
+        // 5.1: el nom estàndard, un sol cop i sense refer-la, i només si encara té el que hi va posar l'script
+        if (nouT !== titol && !prev.n && prev.e && posades < 60) { posades++; try { const e1 = uni.getEventById(prev.e); if (e1 && e1.getTag('crono') === id && e1.getTitle() === titol) { e1.setTag('orig', titol); e1.setTag('nomN', nouT); nomFixa(titol, nouT, prev.e, ymd(dia)); e1.setTitle(nouT); } prev.n = 1; props().setProperty(k, JSON.stringify(prev)); } catch (e) { console.warn(e); } }
+        if (!prev.d && prev.e && posades < 60) { posades++; try { const e0 = uni.getEventById(prev.e); if (e0) e0.setDescription(descCr(r[3], String(r[6] || ''))); } catch (e) {} prev.d = 1; props().setProperty(k, JSON.stringify(prev)); } return; }
       if (prev && prev.e) { try { uni.getEventById(prev.e).deleteEvent(); } catch (e) {} }
       let a = null, b = null, hiSon = null;
       // Si Google va tallar l'script just després de posar-la, ja hi és amb la seva etiqueta: s'apunta, no es posa dos cops
-      const jaHiEs = (p, q) => { hiSon = uni.getEvents(p, q); const x = hiSon.filter(e => e.getTag('crono') === id && e.getTitle() === titol && +e.getStartTime() === +p)[0]; if (x) props().setProperty(k, JSON.stringify({ e: x.getId(), s: sig, d: 1 })); return !!x; };
+      const jaHiEs = (p, q) => { hiSon = uni.getEvents(p, q); const x = hiSon.filter(e => e.getTag('crono') === id && (e.getTitle() === titol || e.getTitle() === nouT) && +e.getStartTime() === +p)[0]; if (x) props().setProperty(k, JSON.stringify({ e: x.getId(), s: sig, d: 1 })); return !!x; };
       if (hi == null && jaHiEs(inici(dia), mesD(inici(dia), 1))) return;
       if (hi != null) {
         a = new Date(dia); a.setHours(Math.floor(hi / 60), hi % 60, 0, 0);
@@ -2032,10 +2000,10 @@ function sincronitzaCronograma() {
         }
       }
       const opt = { location: String(r[6] || ''), description: descCr(r[3], String(r[6] || '')) };
-      const ev = hi == null ? uni.createAllDayEvent(titol, dia, opt) : uni.createEvent(titol, a, b, opt);
+      const ev = hi == null ? uni.createAllDayEvent(nouT, dia, opt) : uni.createEvent(nouT, a, b, opt);
       ev.removeAllReminders(); // T2: les classes no sonen
-      ev.setTag('crono', id);
-      props().setProperty(k, JSON.stringify({ e: ev.getId(), s: sig, d: 1 }));
+      ev.setTag('crono', id); if (nouT !== titol) { ev.setTag('orig', titol); ev.setTag('nomN', nouT); }
+      props().setProperty(k, JSON.stringify(Object.assign({ e: ev.getId(), s: sig, d: 1 }, nouT !== titol ? { n: 1 } : {})));
     });
   }
   Object.keys(props().getProperties()).filter(k => k.startsWith('lt_') && !vist[k.slice(3)]).forEach(k => {
@@ -2049,7 +2017,7 @@ function sincronitzaCronograma() {
 }
 // S1: «Lectura: …» al cronograma → tasca a la llista Uni per a aquell dia
 function lectura(id, dia, assig, que) {
-  const k = 'lt_' + id, titol = (assig ? assig + ' · ' : '') + que.replace(/^lectura\s*:\s*/i, 'Llegir: ');
+  const k = 'lt_' + id, titol = nomAuto((assig ? assig + ' · ' : '') + que.replace(/^lectura\s*:\s*/i, 'Llegir: '));
   const prev = props().getProperty(k);
   if (prev) { try { Tasks.Tasks.patch({ title: titol, due: due(dia) }, llistaId(), prev); return; } catch (e) {} }
   props().setProperty(k, Tasks.Tasks.insert({ title: titol, due: due(dia), notes: 'Del cronograma.' }, llistaId()).id);
@@ -2062,7 +2030,7 @@ function classesAlternes(uni) {
   const rx = new RegExp(A.rx, 'i'); let k = 0;
   A.dies.forEach(t => {
     const dia = llegeixData(t), fi = new Date(dia.getTime() + 864e5);
-    if (sensClasse(dia) || uni.getEvents(dia, fi).some(e => esExamen(e) && rx.test(e.getTitle()))) return;
+    if (sensClasse(dia) || uni.getEvents(dia, fi).some(e => { const o = nomVell(e); return esExamen({ getTitle: () => o }) && rx.test(o); })) return;
     const aPrimer = k % 2 === 1, f = ymd(dia), hA = aPrimer ? A.h1 : A.h2, hB = aPrimer ? A.h2 : A.h1;
     out.push([t, A.gg[0], A.gg[1], A.sg, 'Gran grup', '', '', 'alt-' + f + '-gg']);
     out.push([t, hA[0], hA[1], A.sg, 'Seminari A', 'A', '', 'alt-' + f + '-a']);
@@ -2396,40 +2364,163 @@ function tipusStd(x) {
   m = u.match(/^([A-C])$/); if (m) return 'Seminari ' + m[1];
   return null;
 }
-function titolEstandard(t) {
-  const p = String(t).split(/\s+-\s+/).map(x => x.trim()).filter(Boolean);
-  if (p.length < 2) return null;
-  let sig = p[0], tip = p[1];
-  if (tipusStd(sig) && !tipusStd(tip)) { sig = p[1]; tip = p[0]; }
-  const ts = tipusStd(tip);
-  if (!ts || !/^[A-ZÀ-ÚÇ]{2,8}$/.test(sig)) return null;
-  let aula = '';
-  const extra = p.slice(2).filter(x => { if (/^(aula\s*)?\d{1,4}[A-Z]?$/i.test(x) || /^G[A-Z0-9]\//i.test(x)) { aula = x; return false; } return true; });
-  return { titol: [sig, ts].concat(extra).join(' · '), aula: aula ? (/^\d/.test(aula) ? 'Aula ' + aula : aula) : '' };
+// Paraules que, escrites en majúscules, són un crit i no unes sigles («DIARI FINAL»). Les que no hi són es queden com estan: poden ser sigles o noms propis
+const NOM_MOTS = new Set(('examen examens prova proves final finals parcial parcials recuperacio avaluacio control controls diari lectura lectures treball treballs practica practiques seminari seminaris entrega entregues lliurament exercici exercicis activitat activitats informe informes memoria resum resums fitxa fitxes projecte projectes presentacio presentacions exposicio tutoria tutories classe classes teoria teorica practic questionari questionaris test grup grups grupal individual bloc blocs tema temes unitat modul sessio sessions part parts escrit escrita oral orals gran petit portafoli reflexio reflexions analisi comentari comentaris debat article articles llibre capitol text textos video guia sortida visita centre reunio nota notes primer primera segon segona tercer tercera quart quarta obligatori obligatoria voluntari voluntaria optatiu optativa correccio esborrany proposta disseny cas casos estudi aula taller conferencia dossier document documents plantilla esquema mapa conceptual bibliografia revisio feina tasca tasques enviar fer llegir acabar estudiar preparar repassar comencar entregar lliurar').split(' '));
+const NOM_LLIGA = /^(?:de|del|dels|la|les|el|els|al|als|en|per|amb|un|una)$/, NOM_ETIQ = /^(?:bloc|grup|part|tema|unitat|modul|seminari|practiques|sessio|opcio)$/;
+// Un tros del títol. d: hi queda una paraula llarga en majúscules que no se sap si és un crit o un nom
+function nomTros(x, primer) {
+  const RX = /[A-Za-zÀ-ÖØ-öø-ÿ]+(?:·[A-Za-zÀ-ÖØ-öø-ÿ]+)*/g, W = []; let m; while ((m = RX.exec(x))) W.push({ w: m[0], i: m.index, p: sgPla(m[0]), M: m[0] === m[0].toUpperCase() });
+  const es = q => !!q && q.M && q.w.length > 1 && NOM_MOTS.has(q.p); let d = false;
+  if (W.some(es)) W.forEach((q, k) => { const a = W[k - 1], b = W[k + 1], ap = /['’]/.test(x.charAt(q.i + q.w.length)); if (!q.M) return;
+    if (es(q) || (q.w.length > 1 && NOM_LLIGA.test(q.p)) || (/^[ld]$/.test(q.p) && ap) || (/^[ia]$/.test(q.p) && es(a) && es(b) && !(NOM_ETIQ.test(a.p) && q.p === 'a'))) q.n = q.w.toLowerCase(); else if (q.w.length > 3) d = true; });
+  let r = x; W.slice().reverse().forEach(q => { if (q.n) r = r.slice(0, q.i) + q.n + r.slice(q.i + q.n.length); });
+  const f = W[0]; if (f && f.i === 0 && (primer || f.n) && !/[A-ZÀ-ÖØ-Þ]/.test(f.w.slice(1).replace(f.n ? /./g : /$^/, ''))) r = r.charAt(0).toUpperCase() + r.slice(1);
+  return { t: r, d: d };
 }
-// Primer executa «provaEstandard» per veure què canviaria. Després «estandarditza». Per tornar enrere, «desfesEstandard».
-function provaEstandard() { estandarditza(true); }
-function estandarditza(nomesProva) {
-  const uni = calendari(C('Calendari de classes'));
-  if (!uni) throw new Error("No s'ha trobat el calendari de classes. Revisa la fila «Calendari de classes» del full.");
-  const ara = new Date(), canvis = [];
-  uni.getEvents(new Date(ara.getTime() - 7 * 864e5), new Date(ara.getTime() + 240 * 864e5)).forEach(e => {
-    if (e.getTag('crono') || /^Estudi ·/.test(e.getTitle())) return;
-    const n = titolEstandard(e.getTitle());
-    if (!n || (n.titol === e.getTitle() && (!n.aula || e.getLocation()))) return;
-    canvis.push(fmt(e.getStartTime(), 'dd/MM HH:mm') + '  «' + e.getTitle() + '» → «' + n.titol + '»' + (n.aula && !e.getLocation() ? '  (ubicació: ' + n.aula + ')' : ''));
-    if (nomesProva) return;
-    if (!e.getTag('orig')) e.setTag('orig', e.getTitle());
-    e.setTitle(n.titol);
-    if (n.aula && !e.getLocation()) e.setLocation(n.aula);
-  });
-  Logger.log((nomesProva ? 'Canviaria ' : 'He canviat ') + canvis.length + ' esdeveniments:\n' + canvis.slice(0, 80).join('\n'));
+// Treu la sigla d'un text sense separadors: «Lectures DSAPP 2», «Pràctica 3 BSE», «OIG: fitxa». Al mig d'una frase, no és segur que s'entengui igual (d)
+function nomTreu(x, sg) {
+  const RX = /[0-9A-Za-zÀ-ÿ]+/g, l = []; let m; while ((m = RX.exec(x))) { const w = m[0]; if (w.length > 1 && (w.length > 2 || w === w.toUpperCase() || !m.index) && asgDe(asLlista(), w, '') === sg) l.push([m.index, w.length]); }
+  if (!l.length) return null;
+  const a0 = x.slice(0, l[0][0]), b0 = x.slice(l[0][0] + l[0][1]), b = b0.replace(/^[\s:,.;)\]·\-–—]+/, ''), pre = a0.replace(/[\s:,;([·\-–—]+$/, ''), a = pre.replace(/(?:^|\s)(?:de|del|per|per a|d['’]|de l['’])$/i, '').replace(/[\s:,;([·\-–—]+$/, '');
+  if (!a || !b) return { t: a || b, d: l.length > 1 || (!!a && !!pre && /['’]$/.test(a)) };
+  return l.length < 2 && /^\d{1,3}[a-z]?$/i.test(b) ? { t: a + ' ' + b, d: false } : { t: x, d: true };   // la frase es deixa sencera
 }
-function desfesEstandard() {
-  const uni = calendari(C('Calendari de classes')), ara = new Date();
-  let n = 0;
-  uni.getEvents(new Date(ara.getTime() - 30 * 864e5), new Date(ara.getTime() + 240 * 864e5)).forEach(e => { const o = e.getTag('orig'); if (o) { e.setTitle(o); e.deleteTag('orig'); n++; } });
-  Logger.log('He tornat el nom original a ' + n + ' esdeveniments.');
+// El nom estàndard: «Sigla · Tipus + nom». { titol, aula: per a la ubicació, dubte: 1 si no és prou segur per marcar-lo } · null si l'assignatura no és segura
+// lloc: la ubicació que ja té (només els esdeveniments; una tasca no en porta i l'aula no es treu mai del títol)
+function titolEstandard(t, lloc) {
+  const T = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); if (!T || T.length > 400 || /^Estudi\b/i.test(T)) return null;
+  const sg = sgSegur(T); if (!sg) return null;
+  const as = asLlista(), de = x => asgDe(as, x, ''), m = T.match(/^(.+?)\s+([·\-–—])\s+(.+)$/); let r, d = false;
+  if (m && m[2] === '·' && de(m[1]) === sg) r = m[3].split(/\s+·\s+/);   // ja té la forma bona: els guions de dins són seus
+  else {
+    const p = T.split(/\s+[·\-–—]\s+/).filter(Boolean), k = p.findIndex(x => de(x) === sg);
+    if (k >= 0) r = p.filter((x, i) => i !== k);
+    else { let q = null; const j = p.findIndex(x => (q = nomTreu(x, sg))); if (j >= 0) { d = q.d; p[j] = q.t; r = p.filter(Boolean); } else if (p.length > 1 && asgDe(as, '', p[0] + ' · x') === sg) { d = true; r = p.slice(1); } else return null; }
+  }
+  r = r.filter(x => de(x) !== sg); if (r.some(x => de(x))) d = true;   // una altra assignatura, tota sola: potser no és d'aquesta
+  if (!r.length) return T === sg ? null : { titol: sg, aula: '', dubte: d ? 1 : 0 };
+  let aula = '', tip = '';
+  r = r.map((x, i) => { const s = (i && x.length < 2) || tip ? null : tipusStd(x); if (s) { tip = s; return s; } return x; });
+  if (lloc !== undefined && r.length > 1 && (tip || /^(?:gran grup|seminari|pr[àa]ctiques|prova|examen|classe|tutoria)\b/i.test(r[0]))) r = r.filter((x, i) => {
+    if (!i || aula || !(/^(aula\s*)?\d{1,4}[A-Z]?$/i.test(x) || /^G[A-Z0-9]\/\S+$/i.test(x))) return true;
+    const a = /^\d/.test(x) ? 'Aula ' + x : x.replace(/^aula\s*/i, 'Aula '), n = (x.match(/\d+[A-Z]?$/i) || [x])[0].toUpperCase(), ja = String(lloc).toUpperCase();
+    if (ja && ja.split(/[^0-9A-Z]+/).indexOf(n) < 0) { d = true; return true; }   // ja té una ubicació i no diu aquesta aula: no es perd
+    if (/^\d$/.test(x) || (r[0] === 'Pràctiques' && !/^aula/i.test(x) && x.length < 3)) d = true;   // «Pràctiques - 2» potser no és cap aula
+    aula = ja ? '-' : a; return false; });
+  if (aula === '-') aula = '';
+  if (r.some(x => /^\d+[A-Z]?$/.test(x)) && lloc !== undefined) d = true;
+  r = r.map((x, i) => { const q = nomTros(x, !i); if (q.d) d = true; return q.t; });
+  const n = sg + ' · ' + r.join(' · '); return sgSegur(n) === sg ? { titol: n, aula: aula, dubte: d ? 1 : 0 } : null;
+}
+// Per al que crea l'script: el nom estàndard només si és segur i continua sent el mateix tipus de cosa (prova, recuperació o cap de les dues)
+function nomAuto(t) { try { const n = titolEstandard(t); return n && !n.dubte && nomMena(t) === nomMena(n.titol) ? n.titol : t; } catch (e) { return t; } }
+function nomMena(t) { const e = { getTitle: () => t }; return (esExamen(e) ? 'E' : '') + (esRecuperacio(e) ? 'R' : '') + (PV_CAMPUS.test(t) ? 'C' : ''); }
+function nomIgual(a, b) { return a === b || nomAuto(String(a || '')) === nomAuto(String(b || '')); }
+// El nom que tenia abans del canvi, mentre continuï tenint el que s'hi va posar. Etiquetes: «orig», el d'abans · «nomN», el nou · «locN», la ubicació que s'hi ha posat.
+// El que ja s'ha vist, avisat o decidit amb el nom d'abans es busca amb aquest. Les del Campus no en necessiten: el d'abans surt de «raw»
+function nomVell(e) {
+  const t = e.getTitle(); if (e.getTag('nomN') === t) return e.getTag('orig') || t;
+  const u = e.getTag('uid'), r = e.getTag('raw'); if (u && r && !/^propia_/.test(u)) { const n = titolNet(r, e.getTag('cat')); if (n.titol === t) return n.t0; }
+  return t;
+}
+function nomLloc(e) { const l = e.getLocation(); return l && e.getTag('locN') === l ? '' : l; }   // la que surt del títol no és cap canvi d'aula
+// El fixat a l'Inici segueix el nom. Es fa abans d'escriure'l: si es talla entremig, en reprendre-ho ja quadra
+function nomFixa(vell, nou, id, y) { try { const f = fixaApp(); if (!f || f.t !== vell || (f.k === 'p' ? f.y !== y : f.id !== id)) return false; f.t = nou.slice(0, 200); props().setProperty('fixa', JSON.stringify(f)); return true; } catch (e) { return false; } }
+
+// =====================================================
+// NOMS (Sistema → «Noms»). El que és de l'estudiant només canvia quan ho toca a la llista, i només el títol (i la ubicació, si era buida). Cap dia, hora, nota ni recordatori.
+// Es torna a mirar cada cosa just abans d'escriure-la. Va per tandes: si es talla, el que ja és fet no torna a sortir a la llista i es pot continuar o desfer
+// Les tasques no tenen etiquetes: propietats «nomT_0», «nomT_1»… {tasca: [nom d'abans, empremta del nou]}
+// =====================================================
+const NOMS_MS = 25000, NOMS_SCR = ['crono', 'guia', 'uid', 'ex', 'avis'];
+function nomsLlegeix(P) { const o = {}; Object.keys(P).forEach(k => { if (/^nomT_\d+$/.test(k)) try { Object.assign(o, JSON.parse(P[k])); } catch (e) {} }); return o; }
+function nomsDesa(o) {
+  PR_F = null; const p = props(), P = p.getProperties(), l = [{}]; let m = 2;
+  Object.keys(o).forEach(id => { const x = midaB(JSON.stringify([id, o[id]])) + 2; if (m + x > 8000) { l.push({}); m = 2; } l[l.length - 1][id] = o[id]; m += x; });
+  if (!Object.keys(o).length) l.length = 0;
+  l.forEach((x, i) => { const t = JSON.stringify(x); if (P['nomT_' + i] !== t) p.setProperty('nomT_' + i, t); }); Object.keys(P).forEach(k => { const q = k.match(/^nomT_(\d+)$/); if (q && +q[1] >= l.length) p.deleteProperty(k); });
+}
+function nomsConvidats(e) { return e.getGuestList().length > 0 || (typeof e.isOwnedByMe === 'function' && !e.isOwnedByMe()); }
+// Tot el que canviaria ara mateix: [{ k: c esdeveniment | s sèrie sencera | p entrega pròpia | t tasca, id, a: ara, n: nou, l: aula per a la ubicació, d: dubtós, y: dia, ms, lo: ubicació }]
+function nomsCalc() {
+  const it = [], fora = { c: 0, d: 0 }, vist = {}, uni = calendari(C('Calendari de classes')), cv = calendari(C('Calendari del Campus')), des = mesD(inici(new Date()), -30), fins = mesD(inici(new Date()), 330), P = props().getProperties(); let alt = null;
+  try { const A = meu('alterna'); alt = A && A.rx ? new RegExp(A.rx, 'i') : null; } catch (e) {}
+  const mena = t => nomMena(t) + (alt && esExamen({ getTitle: () => t }) && alt.test(t) ? 'A' : ''), posa = (k, id, t, lo, x) => { if (t.length > 400) return; const n = titolEstandard(t, lo); if (!n || n.titol === t) return; it.push(Object.assign({ k: k, id: id, a: t, n: n.titol, l: n.aula, lo: lo || '', d: n.dubte || mena(t) !== mena(n.titol) ? 1 : 0 }, x)); };
+  if (uni) { const meu_ = uni.isOwnedByMe(); uni.getEvents(des, fins).forEach(e => {
+    const t = String(e.getTitle() || ''), id = e.getId(); if (/^Estudi\b/i.test(t) || NOMS_SCR.some(k => e.getTag(k))) return;
+    const n0 = titolEstandard(t, e.getLocation() || ''); if (!n0 || n0.titol === t) return;
+    if (!meu_ || nomsConvidats(e)) { fora.c++; return; }
+    const x = { y: ymd(e.getStartTime()), ms: e.getStartTime().getTime() };
+    if (!e.isRecurringEvent()) { posa('c', id, t, e.getLocation() || '', x); return; }
+    if (vist[id] === undefined) { const s = uni.getEventSeriesById(id); vist[id] = s ? s.getTitle() : null; if (s && vist[id] === t) posa('s', id, t, s.getLocation() || '', x); }
+    if (vist[id] !== t) fora.d++;   // un dia de la sèrie amb un nom propi: canviar-lo en faria una excepció
+  }); }
+  if (cv && cv.isOwnedByMe()) cv.getEvents(des, fins).forEach(e => { if (/^propia_/.test(String(e.getTag('uid') || '')) && !e.isRecurringEvent() && !nomsConvidats(e)) posa('p', e.getId(), String(e.getTitle() || ''), undefined, { y: ymd(e.getStartTime()), ms: e.getStartTime().getTime(), t: P['t_' + e.getTag('uid')] || '' }); });
+  const meves = {}; Object.keys(P).forEach(k => { if (/^(t|lt)_/.test(k)) meves[P[k]] = 1; });
+  totes(false).forEach(t => { if (t.status !== 'completed' && !t.parent && !meves[t.id] && !t.assignmentInfo) posa('t', t.id, String(t.title || ''), undefined, { y: String(t.due || '').slice(0, 10) }); });
+  it.forEach(x => { x.i = curt(['n', x.k === 't' ? 't' : 'c', x.a, x.n].join('|')); });
+  return { it: it, fora: fora };
+}
+// Els que es poden desfer: porten el nom que s'hi va posar. Un que ell hagi reanomenat després no es toca
+function nomsFets() {
+  const l = [], vist = {}; [[C('Calendari de classes'), 'c'], [C('Calendari del Campus'), 'p']].forEach(([n, k]) => { const c = calendari(n); if (!c || !c.isOwnedByMe()) return;
+    c.getEvents(mesD(new Date(), -400), mesD(new Date(), 400)).forEach(e => { const u = String(e.getTag('uid') || ''); if (k === 'p' ? !/^propia_/.test(u) : NOMS_SCR.some(q => e.getTag(q))) return; const id = e.getId(), rec = e.isRecurringEvent(); if (rec && vist[id]) return; vist[id] = 1;
+      const x = rec ? c.getEventSeriesById(id) : e; if (!x || !x.getTag('nomN')) return; const t = x.getTitle(), o = x.getTag('orig'), lo = x.getTag('locN'); if (!o || (t !== x.getTag('nomN') && !(t === o && lo && x.getLocation() === lo))) return;
+      l.push({ k: rec ? 's' : k, id: id, a: t, n: o, y: ymd(e.getStartTime()), t: u ? props().getProperty('t_' + u) || '' : '' }); }); });
+  const T = nomsLlegeix(props().getProperties()), ids = Object.keys(T), m = {}; if (ids.length) totes(true).forEach(t => { m[t.id] = t; });
+  ids.forEach(id => { const t = m[id]; if (t && curt('N|' + t.title) === T[id][1]) l.push({ k: 't', id: id, a: String(t.title), n: T[id][0], y: String(t.due || '').slice(0, 10) }); });
+  return l;
+}
+function nomsAgafa(x) {
+  if (x.k === 't') { const m = miraTasca(x.id); if (m.err) throw new Error('Google Tasks no respon'); return m.t && m.t.title === x.a ? m.t : null; }
+  const c = calendari(C(x.k === 'p' ? 'Calendari del Campus' : 'Calendari de classes')); if (!c || !c.isOwnedByMe()) return null;
+  const e = x.k === 's' ? c.getEventSeriesById(x.id) : c.getEventById(x.id); if (!e || e.getTitle() !== x.a || nomsConvidats(e)) return null;
+  if (x.k !== 's' && e.isRecurringEvent()) return null; const u = String(e.getTag('uid') || '');
+  return (x.k === 'p' ? /^propia_/.test(u) : !NOMS_SCR.some(k => e.getTag(k))) ? e : null;
+}
+// Canvia una cosa. Torna false si ja no és com es mostrava. Primer s'apunta el nom d'abans, després la ubicació i, l'últim, el títol
+function nomsFes(x) {
+  const e = nomsAgafa(x); if (!e) return false;
+  if (x.k === 't') { if (e.status === 'completed') return false; nomsPatch(x.id, x.a, x.n, x.y); return true; }
+  const lo = e.getLocation() || ''; if (x.k !== 'p' && lo !== x.lo) return false; if (x.k !== 's' && e.getStartTime().getTime() !== x.ms) return false;
+  const v = e.getTag('nomN'); if (!(v === x.a && e.getTag('orig')) && !(v === x.n && e.getTag('orig') === x.a)) { if (e.getTag('locN')) e.deleteTag('locN'); e.setTag('orig', x.a); }
+  if (v !== x.n) e.setTag('nomN', x.n);
+  if (x.l && !lo) { e.setTag('locN', x.l); e.setLocation(x.l); }
+  nomsTitol(e, x, x.n); return true;
+}
+function nomsTitol(e, x, nou) {
+  const f = nomFixa(x.a, nou, x.id, x.y); try { e.setTitle(nou); } catch (z) { if (f) nomFixa(nou, x.a, x.id, x.y); throw z; }
+  if (x.k === 'p' && x.t && x.t !== '1') { const m = miraTasca(x.t); if (m.t && m.t.title === x.a) Tasks.Tasks.patch({ title: nou }, llistaId(), x.t); }
+}
+function nomsPatch(id, a, n, y) { const f = nomFixa(a, n, id, y); try { Tasks.Tasks.patch({ title: n }, llistaId(), id); } catch (z) { if (f) nomFixa(n, a, id, y); throw z; } }
+function nomsTorna(x, T) {
+  if (x.k === 't') { const t = nomsAgafa(x); if (t) nomsPatch(x.id, x.a, x.n, x.y); delete T[x.id]; return !!t; }
+  const e = nomsAgafa(x); if (!e || e.getTag('orig') !== x.n) return false;
+  const lo = e.getTag('locN'); if (e.getTitle() !== x.n) nomsTitol(e, x, x.n); if (lo && e.getLocation() === lo) e.setLocation('');
+  if (lo) e.deleteTag('locN'); e.deleteTag('orig'); e.deleteTag('nomN'); return true;
+}
+// El que s'havia amagat a la revisió de l'agenda porta el nom desat: segueix el nou
+function nomsRevisio(l) {
+  const M = {}; l.forEach(x => { M[curt((x.k === 't' ? 't|' : 'c|') + x.id)] = x; }); try { const H = revLl('revA', {}); if (!Object.keys(H).some(k => M[k] || M[H[k][1]])) return;
+    revCanvia('revA', {}, o => { Object.keys(o).forEach(k => { const x = M[k], w = M[o[k][1]]; if (x && o[k][3] === x.a.slice(0, 80)) o[k][3] = x.n.slice(0, 80); if (w && o[k][4] === w.a.slice(0, 60)) o[k][4] = w.n.slice(0, 60); }); }); } catch (e) { console.warn('noms: ' + senseToken(e && e.message || e)); }
+}
+// Acció de l'app. llista · canvia (claus: les files marcades) · desfes. Les dues últimes fan una tanda; l'app les torna a demanar mentre «resta» no sigui 0
+function noms(que, claus) {
+  PR_F = null;
+  if (que === 'llista') { const c = nomsCalc(), g = {}, l = []; c.it.sort((a, b) => (a.y || '9') < (b.y || '9') ? -1 : 1).forEach(x => { const q = g[x.i]; if (q) { q.c++; if (x.k === 's') q.s = 1; if (x.d) q.d = 1; if (x.l) q.l = x.l; return; } l.push(g[x.i] = Object.assign({ i: x.i, k: x.k === 't' ? 't' : 'c', a: x.a, n: x.n, l: x.l, y: x.y || '', c: 1 }, x.d ? { d: 1 } : {}, x.k === 's' ? { s: 1 } : {})); });
+    return { l: l, u: nomsFets().length, f: c.fora }; }
+  if (que !== 'canvia' && que !== 'desfes') throw new Error('No vàlid');
+  if (que === 'canvia' && (!Array.isArray(claus) || !claus.length || claus.length > 1500 || claus.some(k => typeof k !== 'string' || !/^[0-9a-z]{4,20}$/.test(k)))) throw new Error('No vàlid');
+  const cz = CacheService.getScriptCache(); if (cz.get('nomsEnMarxa')) throw new Error(TORN); cz.put('nomsEnMarxa', '1', 120);
+  try {
+    const t0 = Date.now(), S = que === 'canvia' ? new Set(claus) : null, l = S ? nomsCalc().it.filter(x => S.has(x.i)) : nomsFets(), T = nomsLlegeix(props().getProperties()), fets = []; let n = 0, salt = 0, err = 0, seg = 0;
+    if (S) { const q = l.filter(x => x.k === 't'); if (q.length) { q.forEach(x => { const v = T[x.id]; T[x.id] = [v && v[1] === curt('N|' + x.a) ? v[0] : x.a, curt('N|' + x.n)]; }); nomsDesa(T); } }   // abans de tocar-ne cap
+    else nomsRevisio(l);
+    for (const x of l) { if (Date.now() - t0 > NOMS_MS || seg > 2) break; n++; try { if (S ? nomsFes(x) : nomsTorna(x, T)) fets.push(x); else salt++; seg = 0; } catch (e) { err++; seg++; console.warn('noms: ' + senseToken(e && e.message || e)); } }
+    if (S) { if (fets.length) nomsRevisio(fets); } else if (Object.keys(T).length) nomsDesa(n === l.length && !err ? {} : T);   // en acabar, les que queden són les que ell ha reanomenat o ja no hi són
+    if (fets.length) oblidaApp();
+    return Object.assign({ fets: fets.length, resta: l.length - n + err, salt: salt }, err ? { err: err } : {});
+  } finally { try { cz.remove('nomsEnMarxa'); } catch (e) {} }
 }
 
 // Festius de Catalunya del calendari públic de Google, guardats una setmana (N7)
@@ -2804,7 +2895,7 @@ function comprovaFila(sh, nom, fila, vells) {
   return fila;
 }
 function despresTaula(nom) {
-  oblidaApp(); FA_C = null; CAT_SG = null; ASSIG = null; SG_NOMS = null;
+  oblidaApp(); FA_C = null; CAT_SG = null; CARP_M = null; ASSIG = null; SG_NOMS = null;
   if (nom === 'Grups' || nom === 'Cronograma' || nom === 'Professors') { try { sincronitzaCronograma(); } catch (e) { console.warn(e); } }
 }
 // UN1: en canviar una nota, si canvia quines recuperacions calen, s'ajusten al calendari (color i recordatoris) al moment
@@ -3104,12 +3195,12 @@ function revisa() {
   try { const l = pushL(), mal = l.filter(x => x.c && !pushViu(x)); if (l.some(x => x.c)) add(!mal.length, 'Avisos de l\'app', mal.length ? 'Fa dies que no arriben a ' + mal.map(x => pushNom(x.d)).join(', ') + '. Mentrestant, tornen els recordatoris del calendari.' : 'Actius a ' + pl(l.filter(x => x.c).length, 'aparell', 'aparells'), 'En aquell aparell, obre l\'app i envia un avís de prova: Perfil → Avisos.'); } catch (e) {}
   try { if (p.getProperty('estudiNet')) add(true, 'Blocs d\'estudi automàtics', 'S\'estan esborrant progressivament', ''); } catch (e) {}
   try { if (p.getProperty('avisosNet')) add(true, 'Avisos antics del calendari', 'S\'estan esborrant progressivament', ''); } catch (e) {}
-  try { const u = calendari(C('Calendari de classes')); add(!!u, 'Calendari de classes', u ? 'Correcte' : 'No hi ha cap calendari que es digui «' + C('Calendari de classes') + '»', 'Escriu-ne el nom exacte a Perfil → Dades i sincronització → Avançat → Calendari de classes.'); } catch (e) {}
+  try { const u = calendari(C('Calendari de classes')); add(!!u, 'Calendari de classes', u ? 'Correcte' : 'No hi ha cap calendari que es digui «' + C('Calendari de classes') + '»', 'Escriu-ne el nom exacte a Perfil → Sistema → Avançat → Calendari de classes.'); } catch (e) {}
   try { llistaId(); add(true, 'Llista de tasques', C('Llista de tasques'), ''); } catch (e) { add(false, 'Llista de tasques', 'No s\'ha trobat', 'Es pot tornar a crear des d\'aquí.', 'llista', 'Corregeix l\'error'); }
   // FO3: només compten els errors que encara duren; els que es van arreglar sols no demanen fer res
   let errs = []; try { errs = JSON.parse(p.getProperty('errHist') || '[]').filter(x => ara - x.t < 3 * 864e5); } catch (e) {}
   const memo = {}, vius = errs.filter(x => !errResolt(x, memo)), sols = errs.length - vius.length;
-  add(!vius.length, 'Errors dels últims 3 dies', vius.length ? vius.length + ' (l\'últim: ' + errorEntenedor(vius[vius.length - 1]) + ')' : sols ? 'Cap de pendent · ' + sols + (sols === 1 ? ' de resolt' : ' de resolts') : 'Cap', 'Si es repeteix: Perfil → Dades i sincronització → Copia l\'informe.');
+  add(!vius.length, 'Errors dels últims 3 dies', vius.length ? vius.length + ' (l\'últim: ' + errorEntenedor(vius[vius.length - 1]) + ')' : sols ? 'Cap de pendent · ' + sols + (sols === 1 ? ' de resolt' : ' de resolts') : 'Cap', 'Si es repeteix: Perfil → Sistema → Copia l\'informe.');
   return { sv: VERSIO_SCRIPT, r: r };
 }
 
@@ -3448,7 +3539,7 @@ function avancaSerie(l, r, t, treta) {
   const y = segDia(r, ymd(new Date()));
   if (!y && !r.w) { if (treta) l.splice(l.indexOf(r), 1); else { r.p = r.i; r.c = r.b; r.i = ''; r.z = String(Date.now()); } desaSeries(l); return null; }
   let n = null;
-  if (r.w) { const seves = l.map(x => x.i).concat(l.map(x => x.p)); n = totes(false).find(x => x.title === t.title && !x.parent && x.status !== 'completed' && String(x.due || '').slice(0, 10) === r.w && seves.indexOf(x.id) < 0) || null; }   // es va tallar just després de crear-la
+  if (r.w) { const seves = l.map(x => x.i).concat(l.map(x => x.p)); n = totes(false).find(x => nomIgual(x.title, t.title) && !x.parent && x.status !== 'completed' && String(x.due || '').slice(0, 10) === r.w && seves.indexOf(x.id) < 0) || null; }   // es va tallar just després de crear-la
   if (!n && !y) { r.w = ''; return avancaSerie(l, r, t, treta); }
   if (!n) { r.w = y; desaSeries(l); n = Tasks.Tasks.insert({ title: t.title, notes: treuEspera(t.notes), due: dueDe(y) }, llistaId()); }
   r.p = treta ? '' : r.i; r.c = r.b; r.b = r.w; r.i = n.id; r.w = ''; r.x = '';
@@ -3461,7 +3552,7 @@ function refaSerie(l, r) {
     const ara = miraTasca(r.i), ab = miraTasca(r.p); if (ara.err || !ab.t || ab.t.status === 'completed') return;
     const net = x => treuEspera(x.notes).replace(/⭐/g, '').trim();
     // Si la nova ja està feta o s'hi ha escrit alguna cosa, no s'esborra: la sèrie continua per ella
-    if (ara.t && (ara.t.status === 'completed' || net(ara.t) !== net(ab.t) || ara.t.title !== ab.t.title)) { r.p = ''; desaSeries(l); return; }
+    if (ara.t && (ara.t.status === 'completed' || net(ara.t) !== net(ab.t) || !nomIgual(ara.t.title, ab.t.title))) { r.p = ''; desaSeries(l); return; }
     r.d = ara.t ? r.i : '';
   }
   r.i = r.p; r.b = r.c || r.b; r.p = ''; r.c = ''; r.w = ''; r.z = ''; r.x = ''; desaSeries(l);
@@ -3608,7 +3699,7 @@ function afegeixUna(a, lot) {
     L = (Array.isArray(L) ? L : []).filter(x => Array.isArray(x) && Array.isArray(x[1]));
     let R = L.find(x => x[0] === lot), id = R && R[1][0] && R[1][0][1]; const t = String(a[0] || '').trim().slice(0, 200), d = typeof a[1] === 'string' ? a[1] : null;
     const desa = () => { let js = JSON.stringify(L); while (js.length > 7900 && L.length > 1) { L.shift(); js = JSON.stringify(L); } p.setProperty('lots', js); };
-    if (R && !id && d !== null) { const n = totes(false).find(z => z.title === t && String(z.due || '').slice(0, 10) === d); if (n) { id = n.id; if (a[2] && !series().some(r => r.i === id)) posaSerie(id, a[2], d, n); } }   // creada però sense apuntar: s'acaba, no se'n fa una altra
+    if (R && !id && d !== null) { const n = totes(false).find(z => nomIgual(z.title, t) && String(z.due || '').slice(0, 10) === d); if (n) { id = n.id; if (a[2] && !series().some(r => r.i === id)) posaSerie(id, a[2], d, n); } }   // creada però sense apuntar: s'acaba, no se'n fa una altra
     if (id) { if (!R[1].length) { R[1].push(['u', id]); desa(); } const rp = series().find(r => r.i === id); return Object.assign({ id: id, titol: t, nota: '' }, rp ? { rep: repApp(rp) } : {}); }
     if (!R) { R = [lot, []]; L.push(R); desa(); }
     const n = afegeixTasca(a[0], a[1], a[2]); if (n) { R[1].push(['u', n.id]); desa(); } return n;
@@ -3635,7 +3726,7 @@ function afegeixTasques(llista, lot) {
         const h = resum(t + '|' + d).slice(0, 10), ja = R[1].find(z => z[0] === h);
         if (ja) return { id: ja[1], titol: t, due: d };
         let n = null;
-        if (repetit) { if (!obertes) obertes = totes(false); n = obertes.find(z => z.title === t && String(z.due || '').slice(0, 10) === d && !R[1].some(q => q[1] === z.id)); }   // creada però sense apuntar
+        if (repetit) { if (!obertes) obertes = totes(false); n = obertes.find(z => nomIgual(z.title, t) && String(z.due || '').slice(0, 10) === d && !R[1].some(q => q[1] === z.id)); }   // creada però sense apuntar
         if (!n) { const o = { title: t }; if (d) o.due = dueDe(d); if (typeof x.h === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.h)) o.notes = 'Hora: ' + x.h; n = Tasks.Tasks.insert(o, ll); }
         R[1].push([h, n.id]); desa();
         return { id: n.id, titol: t, due: d };
@@ -4019,7 +4110,7 @@ function amagAuto(t, ev) {
 // La tasca és tal com la va deixar l'script? Davant del dubte, no (i es queda)
 function amagIntacta(t, ev) {
   const term = ev.getStartTime(), net = n => String(n || '').replace(/\nCarpeta: https:\/\/\S+/, '').trim(), canvi = String(t.notes || '').match(/\nData canviada pel professor el (\d\d)\/(\d\d)\s*$/);
-  if (t.parent || t.status === 'completed' || t.title !== ev.getTitle() || net(canvi ? t.notes.slice(0, canvi.index) : t.notes) !== net(notesTasca(term, ev.getTag('cat')))) return false;
+  if (t.parent || t.status === 'completed' || (t.title !== ev.getTitle() && t.title !== nomVell(ev)) || net(canvi ? t.notes.slice(0, canvi.index) : t.notes) !== net(notesTasca(term, ev.getTag('cat')))) return false;
   if (!amagAuto(t, ev)) return false;
   return !series().some(r => r.i === t.id || r.p === t.id) && !totes(true).some(x => x.parent === t.id);
 }
@@ -4158,7 +4249,7 @@ function amagInici() {
 // A cada lectura del Campus. Primer torna a mostrar el que ha canviat i ara demana una entrega, o ja no és segur; després mira les que no s'han decidit
 function amagMira(feed, cal, ini) {
   const p = props(), T = amagTot(), F = {}, obre = {}, sug = {}, REP = {}; let R = null, AVF = null, n = 0;
-  feed.forEach(f => { if (!f.uid || !f.d || F[f.uid]) return; const nt = titolNet(f.t, f.cat); if (nt.obre) obre[sgPla(nt.net) + '|' + sgClau(sgSegur(nt.titol))] = 1; const kr = nt.titol.toLowerCase() + '|' + f.d; F[f.uid] = { net: nt.net, desc: f.desc || '', x: curt([f.t, f.d, f.desc || ''].join('|')), rep: () => REP[kr] > 1 }; REP[kr] = (REP[kr] || 0) + 1; });
+  feed.forEach(f => { if (!f.uid || !f.d || F[f.uid]) return; const nt = titolNet(f.t, f.cat); if (nt.obre) obre[sgPla(nt.net) + '|' + sgClau(sgSegur(nt.titol))] = 1; const kr = nt.t0.toLowerCase() + '|' + f.d; F[f.uid] = { net: nt.net, desc: f.desc || '', x: curt([f.t, f.d, f.desc || ''].join('|')), rep: () => REP[kr] > 1 }; REP[kr] = (REP[kr] || 0) + 1; });
   if (!ini) { const h = {}; let m = 2; Object.keys(F).forEach(u => { const k = amagK(u); m += k.length + F[u].x.length + 6; if (m < 8600) h[k] = F[u].x; }); const t = JSON.stringify(h); if ((p.getProperty('campH') || '') !== t) p.setProperty('campH', t); }
   const cv = cal.getEvents(mesD(new Date(), -150), mesD(new Date(), 200)).filter(e => e.getTag('uid')), reals = () => R || (R = amagReals(cv, amagats())), AV = () => { if (!AVF) try { AVF = filesTaula('Avaluació'); } catch (e) { AVF = []; } return AVF; };
   const viu = cv.filter(e => F[e.getTag('uid')] && !e.getTag('obre') && e.getStartTime() > new Date()), jutja = e => amagJutja(e, F[e.getTag('uid')], reals(), obre, AV);
@@ -4177,7 +4268,7 @@ function amagMira(feed, cal, ini) {
 }
 
 // =====================================================
-// REVISIÓ DE L'AGENDA. Una sola entrada per a cada cosa, i al seu dia. Es calcula amb el que dadesLentes ja ha llegit. Tot el que és de l'estudiant només es proposa (Dades i sincronització → «Revisió de l'agenda»).
+// REVISIÓ DE L'AGENDA. Una sola entrada per a cada cosa, i al seu dia. Es calcula amb el que dadesLentes ja ha llegit. Tot el que és de l'estudiant només es proposa (Sistema → «Revisió de l'agenda»).
 // Mana el Campus per a les entregues i la guia docent per a les proves. L'hora de tancament del Campus no és mai l'hora d'una prova. Cap esdeveniment ni cap tasca de l'estudiant s'esborra: la repetida s'amaga a l'app.
 // Quan dues entrades són la mateixa ho diuen les mateixes funcions de sempre: asgDe, amagParts, pvMots, pvBloc, pvCandidates i pvParelles. Davant del dubte, no es proposa res.
 // Propietats: «revA» {clau: [dia, parella, dia de la parella, títol, títol de la parella, 1 si ho ha fet l'script sol]}, el que s'ha amagat; si la parella desapareix, es torna a veure
@@ -4221,19 +4312,19 @@ function revCalc(avui, U, EV, T) {
   const P = props().getProperties(), aY = ymd(avui), nU = C('Calendari de classes'), out = [], hi = {}, sol = []; let NO = {}; try { NO = JSON.parse(P.revNo || '{}') || {}; } catch (e) {}
   const dif = (a, b) => Math.abs(diesEntre(new Date(a + 'T12:00:00'), new Date(b + 'T12:00:00'))), expres = q => !!NO[curt('D|' + q)];
   const rest = z => z[0] === 'a' && !!NO[curt('R|' + z[1] + '|' + z[3])], posa = (r, q, s, estat, o, x) => { if (o.some(l => l.length && l.every(rest))) return; const k = curt([r].concat(estat).join('|')); if (!NO[k] && !out.some(z => z.k === k)) out.push(Object.assign({ k: k, r: r, q: q, s: s, o: o }, x || {})); };
-  const amaga_ = (k, s, pk, q) => ['a', k, s.y || '', pk, q.y || '', s.t, q.t], est = z => [z.t, z.y, z.h || ''].join('~');
+  const amaga_ = (k, s, pk, q) => ['a', k, s.y || '', pk, q.y || '', s.t, q.t], est = z => [z.o || z.t, z.y, z.h || ''].join('~'), TN = nomsLlegeix(P), tVell = t => TN[t.id] && TN[t.id][1] === curt('N|' + t.title) ? TN[t.id][0] : String(t.title || '');   // o: el nom d'abans dels noms estàndard, perquè un «Deixa-ho així» continuï valent
   // Entregues del Campus (i les pròpies, afegides des de l'app)
   const meves = {}; Object.keys(P).forEach(k => { if (/^(t|lt)_/.test(k)) meves[P[k]] = 1; });
   const fet = {}; T.forEach(t => { if (t.status === 'completed') fet[t.id] = 1; });
-  const E = EV.map(x => { const e = x.e, u = String(e.getTag('uid') || ''), s = e.getStartTime(), tid = P['t_' + u]; if (u) hi[curt('u|' + u)] = [e.getTitle(), ymd(s)]; return { u: u, t: e.getTitle(), y: ymd(s), h: fmt(s, 'H:mm'), f: 'Campus', p: revParts(e.getTitle()), viva: ymd(s) >= aY && !(tid && fet[tid]), seva: /^propia_/.test(u) }; }).filter(x => x.u);
+  const E = EV.map(x => { const e = x.e, u = String(e.getTag('uid') || ''), s = e.getStartTime(), tid = P['t_' + u]; if (u) hi[curt('u|' + u)] = [e.getTitle(), ymd(s)]; return { u: u, t: e.getTitle(), o: nomVell(e), y: ymd(s), h: fmt(s, 'H:mm'), f: 'Campus', p: revParts(e.getTitle()), viva: ymd(s) >= aY && !(tid && fet[tid]), seva: /^propia_/.test(u) }; }).filter(x => x.u);
   const viv = E.filter(x => x.viva && !x.seva);
-  E.filter(x => x.viva && x.seva).forEach(x => { const l = viv.filter(z => revIgual(x.p, z.p, dif(x.y, z.y))); if (l.length !== 1) return; const s = { t: x.t, y: x.y, h: x.h, f: 'Entrega pròpia' }; posa('r', l[0], s, [x.u, l[0].u, est(x), est(l[0])], [[['u', x.u]]]); });
+  E.filter(x => x.viva && x.seva).forEach(x => { const l = viv.filter(z => revIgual(x.p, z.p, dif(x.y, z.y))); if (l.length !== 1) return; const s = { t: x.t, o: x.o, y: x.y, h: x.h, f: 'Entrega pròpia' }; posa('r', l[0], s, [x.u, l[0].u, est(x), est(l[0])], [[['u', x.u]]]); });
 
   // Calendari de classes
-  T.forEach(t => { hi[curt('t|' + t.id)] = [String(t.title || ''), String(t.due || '').slice(0, 10)]; });
-  const cl = (U || []).filter(e => { hi[curt('c|' + e.getId())] = [e.getTitle(), ymd(e.getStartTime())]; return true; }), vis = cl.filter(e => !revAm(e)), lloc = e => String(e.getLocation() || '');
+  T.forEach(t => { hi[curt('t|' + t.id)] = [String(t.title || ''), String(t.due || '').slice(0, 10), tVell(t)]; });
+  const cl = (U || []).filter(e => { hi[curt('c|' + e.getId())] = [e.getTitle(), ymd(e.getStartTime()), nomVell(e)]; return true; }), vis = cl.filter(e => !revAm(e)), lloc = e => String(e.getLocation() || '');
   const PV = vis.filter(e => (esExamen(e) || esRecuperacio(e)) && (REV_PROVA.test(e.getTitle()) || esRecuperacio(e))).map(e => ({ nom: nU, e: e })), G = PV.concat(guiaFora(PV, avui, new Date(avui.getTime() + 150 * 864e5)));
-  const X = G.map((x, i) => { const e = x.e, q = revQuan(e), g = !!e.getTag('guia'), cr = !g && !!e.getTag('crono'); if (g) hi[revClau(e)] = [e.getTitle(), q.y]; return { i: i, e: e, id: e.getId(), t: e.getTitle(), y: q.y, h: q.h, g: g, cr: cr, sg: sgClau(sgSegur(e.getTitle())), s: sgSegur(e.getTitle()), rec: esRecuperacio(e), f: g ? 'guia docent' : cr ? 'cronograma' : 'calendari de classes', k: revClau(e) }; }).filter(x => x.sg);
+  const X = G.map((x, i) => { const e = x.e, q = revQuan(e), g = !!e.getTag('guia'), cr = !g && !!e.getTag('crono'); if (g) hi[revClau(e)] = [e.getTitle(), q.y]; return { i: i, e: e, id: e.getId(), t: e.getTitle(), o: nomVell(e), y: q.y, h: q.h, g: g, cr: cr, sg: sgClau(sgSegur(e.getTitle())), s: sgSegur(e.getTitle()), rec: esRecuperacio(e), f: g ? 'guia docent' : cr ? 'cronograma' : 'calendari de classes', k: revClau(e) }; }).filter(x => x.sg);
   const cand = pvCandidates(G), amb = {}; pvParelles(asLlista(), cand).forEach(p => { amb[cand[p[0]].i] = cand[p[1]].i; amb[cand[p[1]].i] = cand[p[0]].i; });
   const tanca = (a, b) => a.sg === b.sg && a.rec === b.rec && revProvaIgual(a.t, b.t, a.s), lliure = x => amb[x.i] === undefined, xoca = (a, b) => !a.h || !b.h || (a.e.getStartTime() < b.e.getEndTime() && b.e.getStartTime() < a.e.getEndTime());
   const mou = (x, y) => ['c', x.id, x.t, x.e.getStartTime().getTime(), x.e.getEndTime().getTime(), x.h ? 0 : 1, y], seu = (() => { try { return calendari(nU).isOwnedByMe(); } catch (e) { return false; } })(), mobil = x => seu && !x.g && !x.cr && !x.e.isRecurringEvent() && !x.e.getGuestList().length && !(!x.h && x.e.getEndTime().getTime() > mesD(x.e.getStartTime(), 1).getTime());
@@ -4252,17 +4343,17 @@ function revCalc(avui, U, EV, T) {
     if (xoca(x, z)) { const v = o => (o.cr ? 0 : 4) + (o.h ? 2 : 0) + (lloc(o.e) ? 1 : 0), q = v(z) > v(x) ? z : x, s = q === x ? z : x; posa('r', q, s, [q.id, s.id, est(q), est(s)], [[amaga_(s.k, s, q.k, q)]]); }
     else posa('x', x, z, [x.id, z.id, est(x), est(z)], [[amaga_(z.k, z, x.k, x)], [amaga_(x.k, x, z.k, z)]]); });
   // Classes i altres esdeveniments repetits: mateix inici, mateix final i mateix nom («AFE - GG - 12» i «AiF · Gran grup»). Les sèries no es poden amagar un dia sol: no es proposen
-  const grup = {}; vis.forEach(e => { const t = e.getTitle(); if (/^Estudi ·/.test(t) || esExamen(e) || esRecuperacio(e)) return; const n = titolEstandard(t), tt = n ? n.titol : t, sg = sgSegur(tt), p = tt.split(' · '), k = (sg && p.length > 1 ? sg + '|' + sgPla(p.slice(1).join(' ')) : sgPla(tt)) + '|' + e.getStartTime().getTime() + '|' + e.getEndTime().getTime(); (grup[k] = grup[k] || []).push(e); });
-  const fam = {}; Object.keys(grup).forEach(k => { const l = grup[k]; if (l.length !== 2) return; const v = e => (e.getTag('crono') ? 0 : 4) + (lloc(e) ? 2 : 0) + (e.isRecurringEvent() ? 8 : 0), q = v(l[1]) > v(l[0]) ? l[1] : l[0], s = q === l[0] ? l[1] : l[0]; if (s.isRecurringEvent()) return; const f = q.getTitle() + '|' + s.getTitle() + '|' + fmt(s.getStartTime(), 'u'); (fam[f] = fam[f] || []).push([q, s]); });
+  const grup = {}; vis.forEach(e => { const t = e.getTitle(); if (/^Estudi ·/.test(t) || esExamen(e) || esRecuperacio(e)) return; const n = titolEstandard(t, ''), tt = n && !n.dubte ? n.titol : t, sg = sgSegur(tt), p = tt.split(' · '), k = (sg && p.length > 1 ? sg + '|' + sgPla(p.slice(1).join(' ')) : sgPla(tt)) + '|' + e.getStartTime().getTime() + '|' + e.getEndTime().getTime(); (grup[k] = grup[k] || []).push(e); });
+  const fam = {}; Object.keys(grup).forEach(k => { const l = grup[k]; if (l.length !== 2) return; const v = e => (e.getTag('crono') ? 0 : 4) + (lloc(e) ? 2 : 0) + (e.isRecurringEvent() ? 8 : 0), q = v(l[1]) > v(l[0]) ? l[1] : l[0], s = q === l[0] ? l[1] : l[0]; if (s.isRecurringEvent()) return; const f = nomVell(q) + '|' + nomVell(s) + '|' + fmt(s.getStartTime(), 'u'); (fam[f] = fam[f] || []).push([q, s]); });
   Object.keys(fam).forEach(f => { const l = fam[f].slice(0, 12), d = e => Object.assign({ t: e.getTitle(), f: e.getTag('crono') ? 'cronograma' : 'calendari de classes' }, revQuan(e)), q = d(l[0][0]), s = d(l[0][1]); posa('r', q, s, [f].concat(l.map(z => z[1].getId())), [l.map(z => amaga_(revClau(z[1]), d(z[1]), revClau(z[0]), d(z[0])))], l.length > 1 ? { n: l.length } : {}); });
   // Un esdeveniment propi que és una entrega del Campus
-  vis.forEach(e => { const t = e.getTitle(); if (e.getTag('guia') || e.getTag('crono') || /^Estudi/.test(t) || REV_PROVA.test(t)) return; const p = revParts(t); if (!p || p.fer || !p.id) return; const s = Object.assign({ t: t, f: 'calendari de classes' }, revQuan(e)), l = viv.filter(z => revIgual(p, z.p, dif(z.y, s.y)) && dif(z.y, s.y) <= 7); if (l.length !== 1 || e.isRecurringEvent()) return; posa('r', l[0], s, [e.getId(), l[0].u, est(s), est(l[0])], [[amaga_(revClau(e), s, curt('u|' + l[0].u), l[0])]]); });
+  vis.forEach(e => { const t = e.getTitle(); if (e.getTag('guia') || e.getTag('crono') || /^Estudi/.test(t) || REV_PROVA.test(t)) return; const p = revParts(t); if (!p || p.fer || !p.id) return; const s = Object.assign({ t: t, o: nomVell(e), f: 'calendari de classes' }, revQuan(e)), l = viv.filter(z => revIgual(p, z.p, dif(z.y, s.y)) && dif(z.y, s.y) <= 7); if (l.length !== 1 || e.isRecurringEvent()) return; posa('r', l[0], s, [e.getId(), l[0].u, est(s), est(l[0])], [[amaga_(revClau(e), s, curt('u|' + l[0].u), l[0])]]); });
 
   // Google Tasks
   const am = amagTasques(), ser = {}; series().forEach(r => { if (r.i) ser[r.i] = 1; }); const fills = {}; T.forEach(t => { if (t.parent) fills[t.parent] = 1; });
-  const obert = T.filter(t => t.status !== 'completed' && !t.parent && !am(t)), seves = obert.filter(t => !meves[t.id] && !ser[t.id]).map(t => ({ id: t.id, t: String(t.title || ''), y: String(t.due || '').slice(0, 10), h: '', f: 'Google Tasks', n: String(t.notes || '').trim(), p: revParts(String(t.title || '')), esp: !!esperaDe(t) })), us = {};
+  const obert = T.filter(t => t.status !== 'completed' && !t.parent && !am(t)), seves = obert.filter(t => !meves[t.id] && !ser[t.id]).map(t => ({ id: t.id, t: String(t.title || ''), o: tVell(t), y: String(t.due || '').slice(0, 10), h: '', f: 'Google Tasks', n: String(t.notes || '').trim(), p: revParts(String(t.title || '')), esp: !!esperaDe(t) })), us = {};
   // Tallada en crear-la, la mateixa tasca pot haver quedat dos cops: és de l'script si diu lletra per lletra el que hi escriu ell
-  seves.forEach(x => { if (fills[x.id] || !/^Termini: .+\nCampus Virtual: https:\/\/cv\.uab\.cat/.test(x.n)) return; const l = obert.find(t => meves[t.id] && t.id !== x.id && t.title === x.t && String(t.notes || '').trim() === x.n && String(t.due || '').slice(0, 10) === x.y); if (l) { us[x.id] = 1; const z = amaga_(curt('t|' + x.id), x, curt('t|' + l.id), x); if (!rest(z)) sol.push(z); } });
+  seves.forEach(x => { if (fills[x.id] || !/^Termini: .+\nCampus Virtual: https:\/\/cv\.uab\.cat/.test(x.n)) return; const l = obert.find(t => meves[t.id] && t.id !== x.id && nomIgual(t.title, x.t) && String(t.notes || '').trim() === x.n && String(t.due || '').slice(0, 10) === x.y); if (l) { us[x.id] = 1; const z = amaga_(curt('t|' + x.id), x, curt('t|' + l.id), x); if (!rest(z)) sol.push(z); } });
   const provesVis = X.filter(x => x.g ? amb[x.i] === undefined : true);
   seves.forEach(x => { if (us[x.id] || !x.p) return;
     const l = x.p.id ? viv.filter(z => revIgual(x.p, z.p, x.y ? dif(z.y, x.y) : null)) : [];
@@ -4277,14 +4368,14 @@ function revCalc(avui, U, EV, T) {
   seves.forEach((x, i) => { if (us[x.id]) return; const l = seves.filter(z => z !== x && !us[z.id] && sgPla(z.t) && sgPla(z.t) === sgPla(x.t) && z.y === x.y); if (l.length !== 1 || seves.indexOf(l[0]) < i) return; const z = l[0]; if ((x.n && z.n && x.n !== z.n) || (fills[x.id] && fills[z.id])) return; const v = o => (fills[o.id] ? 2 : 0) + (o.n ? 1 : 0), q = v(z) > v(x) ? z : x, s = q === x ? z : x; us[s.id] = 1; posa('r', q, s, [q.id, s.id, est(q), est(s)], [[amaga_(curt('t|' + s.id), s, curt('t|' + q.id), q)]]); });
 
   // El Campus i el calendari donen dies diferents per a la mateixa prova (ho ha trobat amagJutja): cap de les dues mana i es tria. Del Campus només se'n pren el dia
-  const SUG = amagSug(); viv.forEach(c => { const g = SUG[amagK(c.u)]; if (!g || g[0] !== 'm') return; const l = X.filter(x => x.y === g[2] && x.sg === (c.p || {}).sg && x.rec === !!(c.p || {}).rec), x = l.find(z => !z.g && (amb[z.i] !== undefined || z.t === g[1])) || l.find(z => z.t === g[1]); if (!x || expres('c|' + x.id)) return;
+  const SUG = amagSug(); viv.forEach(c => { const g = SUG[amagK(c.u)]; if (!g || g[0] !== 'm') return; const l = X.filter(x => x.y === g[2] && x.sg === (c.p || {}).sg && x.rec === !!(c.p || {}).rec), x = l.find(z => !z.g && (amb[z.i] !== undefined || z.t === g[1] || z.o === g[1])) || l.find(z => z.t === g[1] || z.o === g[1]); if (!x || expres('c|' + x.id)) return;
     const gu = x.g ? x : amb[x.i] !== undefined ? X.find(z => z.i === amb[x.i]) : null, o = []; if (!x.g) { if (x.cr) o.push(amaga_(x.k, x, curt('u|' + c.u), c)); else if (mobil(x)) o.push(mou(x, c.y)); else return; } if (gu) o.push(amaga_(gu.k, gu, curt('u|' + c.u), c));
     posa('x', { t: x.t, y: x.y, h: x.h, f: gu ? 'guia docent' : x.f }, { t: c.t, y: c.y, h: '', f: 'Campus' }, [c.u, x.k, est(x), c.y], [[], o]); });
   out.sort((a, b) => (a.s.y || '9') < (b.s.y || '9') ? -1 : (a.s.y || '9') > (b.s.y || '9') ? 1 : 0);
   return { l: out.slice(0, 20), n: out.length, hi: hi, sol: sol };
 }
 // L'amagada ja no és la que era (l'han editada a Google): s'ha de tornar a veure. Si encara és repetida, es tornarà a proposar
-function revCanviada(x, ara) { return !!ara && (ara[1] !== String(x[0] || '') || String(ara[0]).slice(0, 80) !== String(x[3] || '')); }
+function revCanviada(x, ara) { return !!ara && (ara[1] !== String(x[0] || '') || (String(ara[0]).slice(0, 80) !== String(x[3] || '') && String(ara[2] || ara[0]).slice(0, 80) !== String(x[3] || ''))); }
 // El que veu l'app. Si no s'ha pogut llegir alguna font, no es conclou res
 function revApp(avui, U, EV, T) {
   if (!U || !U.length || !T) return { l: [], h: revLlista(), u: revDesfer(), no: 1 };
