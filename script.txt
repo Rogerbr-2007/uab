@@ -18,7 +18,7 @@ const ICS_URL = 'ENGANXA AQUÍ L\'ENLLAÇ DEL CAMPUS VIRTUAL';
 // =====================================================
 const WEB_ = 'https://rogerbr-2007.github.io/uab/';   // l'única adreça d'on es pot baixar una versió nova
 const BASE_ = 1;                                       // contracte entre carregador i nucli (vegeu tools/ACTUALITZA.md)
-const INT_V_ = '5.3';                                // versió del nucli enganxat (la posa tools/build.py)
+const INT_V_ = '5.4';                                // versió del nucli enganxat (la posa tools/build.py)
 const PERMISOS_ = ["CalendarApp", "DocumentApp", "DriveApp", "MailApp", "ScriptApp", "Session", "SpreadsheetApp", "Tasks", "UrlFetchApp"];                        // serveis de Google que ja té concedits aquest script (els posa tools/build.py)
 const V_OK_ = /^\d{1,3}\.\d{1,3}(\.\d{1,3})?$/, SHA_OK_ = /^[0-9a-f]{64}$/;
 const MIDA_MAX_ = 1500000;                             // caràcters del text baixat; avui en fa uns 330.000
@@ -1270,7 +1270,7 @@ function desaCau(c, k, js, seg, t0) { if (js.length < 95000 && Number(c.get('app
 function treuCaches() { try { CacheService.getScriptCache().put('appCanvi', String(Date.now()), 600); } catch (e) {} try { CacheService.getScriptCache().removeAll(['appLent', 'appTot', 'appSet']); } catch (e) {} }
 // Quan canvies alguna cosa (full, accions de l'app…) apuntem l'hora: així l'app sap que ha de tornar a llegir
 function oblidaApp() { treuCaches(); try { props().setProperty('dVer', String(Date.now())); } catch (e) {} }
-const VERSIO_SCRIPT = '5.3';
+const VERSIO_SCRIPT = '5.4';
 function resum(txt) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, txt, Utilities.Charset.UTF_8)); }
 // Càrrega intel·ligent: l'app diu de quan són les seves dades. Si des d'aleshores no ha canviat res, responem «igual».
 // Mira poques coses i ràpides: el dia, la versió, l'hora de l'últim canvi apuntat i si hi ha cap tasca tocada.
@@ -1829,6 +1829,12 @@ function sincronitzaAra() {
   }
   catch (e) { throw new Error('No s\'ha pogut llegir el Campus: ' + senseToken(e && e.message || e).slice(0, 200)); }
   executa('sincronitzaCronograma', sincronitzaCronograma);
+  // 5.4: «Rellegeix totes les dades» també posa al dia el Google Calendar, sense esperar la passada de cada hora
+  const t0 = Date.now(), cap = () => Date.now() - t0 < 60000;
+  executa('amagades', () => calFes('am', amagRevisa));
+  if (cap()) executa('fetesCalendari', () => calFes('fetes', apagaFetesCalendari));
+  if (cap()) executa('provesCal', provesCal);
+  if (cap()) executa('calPendents', calRepeteix);
   return Number(props().getProperty('estatCampus') || 0);
 }
 const BLOCS_INICI = ['cerca', 'ara', 'dema', 'tasques', 'accessos', 'properament', 'canvis'];
