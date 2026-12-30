@@ -18,7 +18,7 @@ const ICS_URL = 'ENGANXA AQUÍ L\'ENLLAÇ DEL CAMPUS VIRTUAL';
 // =====================================================
 const WEB_ = 'https://rogerbr-2007.github.io/uab/';   // l'única adreça d'on es pot baixar una versió nova
 const BASE_ = 1;                                       // contracte entre carregador i nucli (vegeu tools/ACTUALITZA.md)
-const INT_V_ = '6.1';                                // versió del nucli enganxat (la posa tools/build.py)
+const INT_V_ = '6.1.1';                                // versió del nucli enganxat (la posa tools/build.py)
 const PERMISOS_ = ["CalendarApp", "DocumentApp", "DriveApp", "GmailApp", "MailApp", "ScriptApp", "Session", "SpreadsheetApp", "Tasks", "UrlFetchApp"];                        // serveis de Google que ja té concedits aquest script (els posa tools/build.py)
 const V_OK_ = /^\d{1,3}\.\d{1,3}(\.\d{1,3})?$/, SHA_OK_ = /^[0-9a-f]{64}$/;
 const MIDA_MAX_ = 1500000;                             // caràcters del text baixat; avui en fa uns 330.000
@@ -1168,7 +1168,7 @@ function parcial(nom) {
 function enllacosApp() { return fullVals('Enllaços', 3).filter(r => r[0]).map(r => ({ nom: String(r[0]), url: String(r[1]).trim(), ini: /^(s[ií]|x|true|1)$/i.test(String(r[2]).trim()) })).filter(x => /^https:\/\//.test(x.url)); }
 function profsDe() { let l = []; try { l = fullVals('Professors', 5).filter(r => r[0]); } catch (e) {} return SG => l.filter(p => String(p[0]).trim().toUpperCase() === SG).map(p => ({ nom: String(p[1]), mail: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(p[2]).trim()) ? String(p[2]).trim() : '', tut: String(p[3]), desp: String(p[4] || '') })); }
 function oblidaApp() { treuCaches(); try { props().setProperty('dVer', String(Date.now())); } catch (e) {} }
-const VERSIO_SCRIPT = '6.1';
+const VERSIO_SCRIPT = '6.1.1';
 function resum(txt) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, txt, Utilities.Charset.UTF_8)); }
 function resIgual(ja) {
   const ts = Number(ja && ja.ts) || 0, ara = Date.now();
@@ -4212,7 +4212,7 @@ function mlMissatge(m, sencer) {
 }
 function mlLlista(o) {
   o = o && typeof o === 'object' ? o : {}; const et = mlEt(), des = Math.max(0, Math.min(2000, Number(o.des) || 0)), C = mlCats(), q = String(o.q || '').replace(/[{}()"\\]/g, ' ').replace(/(^|\s)-?(?:in|label|is|has|rfc822msgid|list|deliveredto|category):\S*/gi, ' ').replace(/\bOR\b|\|/g, ' ').trim().slice(0, 80);
-  const filt = q || o.cat || o.f || o.u, qs = 'label:' + mlSlug(et.getName()) + (o.cat ? ' label:' + mlSlug(et.getName() + '/' + o.cat) : '') + (o.f ? ' is:starred' : '') + (o.u ? ' is:unread' : '') + (q ? ' ' + q : ''), T = filt ? GmailApp.search(qs, des, ML_PAG).filter(t => t.getLabels().some(l => l.getName() === et.getName())) : et.getThreads(des, ML_PAG);
+  const w = Math.min(365, Math.max(0, Math.round(Number(o.w) || 0))), filt = q || o.cat || o.f || o.u || w || o.a, qs = 'label:' + mlSlug(et.getName()) + (o.cat ? ' label:' + mlSlug(et.getName() + '/' + o.cat) : '') + (o.f ? ' is:starred' : '') + (o.u ? ' is:unread' : '') + (w ? ' newer_than:' + w + 'd' : '') + (o.a ? ' has:attachment' : '') + (q ? ' ' + q : ''), T = filt ? GmailApp.search(qs, des, ML_PAG).filter(t => t.getLabels().some(l => l.getName() === et.getName())) : et.getThreads(des, ML_PAG);
   const de = {}; C.forEach(c => { c.l.getThreads(0, 200).forEach(t => { (de[t.getId()] = de[t.getId()] || []).push(c.n); }); });
   const M = T.length ? GmailApp.getMessagesForThreads(T) : [];
   return { l: T.map((t, i) => { const ms = M[i], m = ms[ms.length - 1]; return Object.assign({ i: t.getId(), k: ms.length, d: m.getDate().getTime(), u: ms.some(x => x.isUnread()) ? 1 : 0, f: ms.some(x => x.isStarred()) ? 1 : 0, c: de[t.getId()] || [] }, mlMeta(m)); }), mes: T.length === ML_PAG ? 1 : 0, cats: C.map(c => c.n).sort(), nu: et.getUnreadCount() };
