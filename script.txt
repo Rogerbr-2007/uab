@@ -18,7 +18,7 @@ const ICS_URL = 'ENGANXA AQUÍ L\'ENLLAÇ DEL CAMPUS VIRTUAL';
 // =====================================================
 const WEB_ = 'https://rogerbr-2007.github.io/uab/';   // l'única adreça d'on es pot baixar una versió nova
 const BASE_ = 1;                                       // contracte entre carregador i nucli (vegeu tools/ACTUALITZA.md)
-const INT_V_ = '5.4';                                // versió del nucli enganxat (la posa tools/build.py)
+const INT_V_ = '5.5';                                // versió del nucli enganxat (la posa tools/build.py)
 const PERMISOS_ = ["CalendarApp", "DocumentApp", "DriveApp", "MailApp", "ScriptApp", "Session", "SpreadsheetApp", "Tasks", "UrlFetchApp"];                        // serveis de Google que ja té concedits aquest script (els posa tools/build.py)
 const V_OK_ = /^\d{1,3}\.\d{1,3}(\.\d{1,3})?$/, SHA_OK_ = /^[0-9a-f]{64}$/;
 const MIDA_MAX_ = 1500000;                             // caràcters del text baixat; avui en fa uns 330.000
@@ -1270,7 +1270,7 @@ function desaCau(c, k, js, seg, t0) { if (js.length < 95000 && Number(c.get('app
 function treuCaches() { try { CacheService.getScriptCache().put('appCanvi', String(Date.now()), 600); } catch (e) {} try { CacheService.getScriptCache().removeAll(['appLent', 'appTot', 'appSet']); } catch (e) {} }
 // Quan canvies alguna cosa (full, accions de l'app…) apuntem l'hora: així l'app sap que ha de tornar a llegir
 function oblidaApp() { treuCaches(); try { props().setProperty('dVer', String(Date.now())); } catch (e) {} }
-const VERSIO_SCRIPT = '5.4';
+const VERSIO_SCRIPT = '5.5';
 function resum(txt) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, txt, Utilities.Charset.UTF_8)); }
 // Càrrega intel·ligent: l'app diu de quan són les seves dades. Si des d'aleshores no ha canviat res, responem «igual».
 // Mira poques coses i ràpides: el dia, la versió, l'hora de l'últim canvi apuntat i si hi ha cap tasca tocada.
@@ -4586,19 +4586,31 @@ function revDesfer() { let l = []; try { l = revLl('revU', []); } catch (e) {} c
 
 // ---- Accions. Es torna a llegir tot i només es fa si la proposta continua sent exactament la que s'ensenyava (la clau porta títols, dies i hores)
 // què: ok (opc: quina, si n'hi ha dues) · no («Deixa-ho així») · des (desfà una correcció o torna a mostrar una d'amagada)
+// okm ([[clau, quina], …]): unes quantes alhora, amb una sola lectura del calendari (5.5). Cadascuna es comprova i pot fallar sense aturar les altres
 function agendaRev(que, k, opc) {
+  if (que === 'okm') {
+    if (!Array.isArray(k) || !k.length || k.length > 20 || !k.every(z => Array.isArray(z) && /^[0-9a-z]{4,20}$/.test(String(z[0])) && (z[1] == null || z[1] === 0 || z[1] === 1))) throw new Error('No vàlid');
+    const D = revDades(), t0 = Date.now(); let pv = false;
+    const r = k.map(z => { if (Date.now() - t0 > 90000) return { e: 'Google ha trigat massa. Torna-ho a provar.' }; try { const q = revFes(D, z[0], z[1]); if (q.pv) pv = true; return { i: q.i, u: q.u }; } catch (e) { return { e: senseToken(e && e.message || e).slice(0, 200) }; } });
+    if (pv) try { provaUnica(); } catch (e) { console.warn(e); } return r;
+  }
   if (typeof k !== 'string' || !/^[0-9a-z]{4,20}$/.test(k)) throw new Error('No vàlid');
   if (que === 'no') { revNoPosa([k]); return true; }
   if (que === 'des') return revDesfes(k);
   if (que !== 'ok' || !(opc == null || opc === 0 || opc === 1)) throw new Error('No vàlid');
-  const avui = inici(new Date()), U = revClasses(avui, calendari(C('Calendari de classes'))), x = U && revCalc(avui, U, revEntregues(avui), totes(true)).l.find(z => z.k === k); if (!x) throw new Error('Aquest element ha canviat. Torna a obrir la revisió.');
-  const o = x.o[opc || 0]; if (!o) throw new Error('No vàlid'); if (!o.length) { revNoPosa([k]); return true; }
+  const q = revFes(revDades(), k, opc); if (q.pv) try { provaUnica(); } catch (e) { console.warn(e); }   // la de la guia, també fora del Google Calendar
+  return q.no ? true : { i: q.i, u: q.u };
+}
+function revDades() { const avui = inici(new Date()), U = revClasses(avui, calendari(C('Calendari de classes'))); return { U: U || [], l: U ? revCalc(avui, U, revEntregues(avui), totes(true)).l : [] }; }
+function revFes(D, k, opc) {
+  const x = D.l.find(z => z.k === k); if (!x) throw new Error('Aquest element ha canviat. Torna a obrir la revisió.');
+  const o = x.o[opc || 0]; if (!o) throw new Error('No vàlid'); if (!o.length) { revNoPosa([k]); return { no: 1, i: '', u: '' }; }
   const am = o.filter(z => z[0] === 'a'), mv = o.find(z => z[0] === 'c' || z[0] === 't'); let i = am.length ? am[0][1] : '';
+  const pv = am.some(z => D.U.some(e => e.getTag('guia') && revClau(e) === z[1]));
   o.filter(z => z[0] === 'u').forEach(z => amaga(z[1], true));
   if (mv) i = revMou(mv, am.map(z => z[1]));
   if (am.length) revCanvia('revA', {}, H => { am.forEach(z => revPosa(H, z)); });
-  if (am.some(z => U.some(e => e.getTag('guia') && revClau(e) === z[1]))) try { provaUnica(); } catch (e) { console.warn(e); }   // la de la guia, també fora del Google Calendar
-  return { i: i, u: (o.find(z => z[0] === 'u') || [])[1] || '' };
+  return { i: i, u: (o.find(z => z[0] === 'u') || [])[1] || '', pv: pv };
 }
 // La correcció s'apunta abans de fer-la: si Google talla l'script, es pot desfer igualment. Es torna a comprovar l'esdeveniment just abans d'escriure
 function revMou(m, amagades) {
