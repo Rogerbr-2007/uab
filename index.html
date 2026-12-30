@@ -307,7 +307,7 @@ function tauler(d, o) {
 // COMÚ A L'APP I A L'SCRIPT: de quina assignatura és una cosa i quines proves són la mateixa
 // =====================================================
 // Altres sigles de les mateixes assignatures (al full «Grups» i al calendari de classes). Només valen si l'assignatura hi és i cap altra no es diu així
-const SIG_ALT = { DSAAP: 'DSAPP', AFE: 'AiF', OG: 'OiG' };
+const SIG_ALT = { DSAAP: 'DSAPP', AFE: 'AiF', AIFE: 'AiF', OG: 'OiG' };
 function sgClau(x) { return String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
 function asClau(x) { const k = sgClau(x); return Object.prototype.hasOwnProperty.call(SIG_ALT, k) ? sgClau(SIG_ALT[k]) : k; }   // la mateixa per a totes les sigles d'una assignatura
 function sgPla(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
@@ -1873,7 +1873,7 @@ function appClient() {
   function segur(b, tipus, fn) {
     var P = window.__apSegur = window.__apSegur || {}, x = b.querySelector('.x b') || b, va = function () { fn(); window.__apDura = ''; };
     if (tipus !== 'serie' && P[tipus] > Date.now()) { va(); return; }
-    if ($('.ap-cfm')) return; var Q = { persona: 'aquesta persona', tasca: 'aquesta tasca', entrega: 'aquesta entrega', serie: 'tota la sèrie', activitat: 'aquesta activitat', mlcat: 'aquesta categoria', assignatura: 'aquesta assignatura', expedient: 'aquesta assignatura de l\'expedient' }, s = b.closest('.ap-sh'), h = s && s.querySelector('h3,h2'), nom = tipus === 'mlcat' ? b.dataset.mcx : tipus === 'persona' && s.querySelector('[data-i="1"]') ? s.querySelector('[data-i="1"]').value : h ? h.textContent : '';
+    if ($('.ap-cfm')) return; var Q = { persona: 'aquesta persona', tasca: 'aquesta tasca', entrega: 'aquesta entrega', serie: 'tota la sèrie', activitat: 'aquesta activitat', mlcat: 'aquesta categoria', assignatura: 'aquesta assignatura', expedient: 'aquesta assignatura de l\'expedient', prova: 'aquesta prova' }, s = b.closest('.ap-sh'), h = s && s.querySelector('h3,h2'), nom = tipus === 'mlcat' ? b.dataset.mcx : tipus === 'persona' && s.querySelector('[data-i="1"]') ? s.querySelector('[data-i="1"]').value : h ? h.textContent : '';
     var d = document.createElement('div'), fet = 0; d.className = 'ap-cfm'; d.innerHTML = '<div class="q" role="alertdialog" aria-modal="true" aria-labelledby="cfmt"><h3 id="cfmt">Vols esborrar ' + (Q[tipus] || 'aquest element') + '?</h3>' + (nom ? '<p>' + esc(nom.trim().slice(0, 120)) + '</p>' : '') + '<div class="b"><button type="button" class="ap-eb" data-cfn>Cancel·la</button><button type="button" class="ap-eb pl r" data-cfs>Esborra</button></div></div>';
     var surt = function (si) { if (fet) return; fet = 1; var acaba = function () { d.remove(); if (si) { if (tipus !== 'serie') { P[tipus] = Date.now() + 3e5; if (!P.dit) { P.dit = 1; window.__apDura = 'Durant 5 minuts no es tornarà a demanar'; } } va(); } else if (b.isConnected) try { b.focus({ preventScroll: true }); } catch (e) {} };
       if (hist && history.state && history.state.ap === 'cfm') { var un = 0, go = function () { if (un) return; un = 1; window.removeEventListener('popstate', go); setTimeout(acaba, 0); }; ignPop = true; window.addEventListener('popstate', go); setTimeout(go, 500); history.back(); } else acaba(); };
@@ -3300,6 +3300,14 @@ function appClient() {
     obrePag('Proves del curs', '<p class="ap-m" style="margin:0;padding:0">Fins al juny, amb el pes i la nota mínima de les guies.</p>' + h + hr);
   }
   // UN2: fitxa d'una prova: el que abans era repartit entre Proves, Regles i Requisits
+  // 6.2.2: una prova que no hi hauria de ser. Marxa de seguida de tot arreu; «Desfés» la torna
+  function provaTreu(o) {
+    var V = null, claus = null, vol = false, diu = function (t, a, fn) { (window.apToast || toast)(t, a, fn); }, pinta = function () { if (window.apRepinta) window.apRepinta(); }, nets = function (j) { var no = function (t, y) { return !(t === o.t && y === o.y); }; j.proves = (j.proves || []).filter(function (x) { return no(x.t, x.y); }); j.examens = (j.examens || []).filter(function (x) { return no(x.titol, x.y); }); (j.dies || []).forEach(function (d) { if (d.ymd === o.y) d.evs = (d.evs || []).filter(function (e) { return e.titol !== o.t; }); }); };
+    posaCache(function (j) { V = JSON.parse(JSON.stringify({ proves: j.proves || [], examens: j.examens || [], dies: (j.dies || []).filter(function (d) { return d.ymd === o.y; }) })); nets(j); });
+    var torna = function () { posaCache(function (j) { j.proves = V.proves; j.examens = V.examens; j.dies = (j.dies || []).map(function (d) { return V.dies.filter(function (x) { return x.ymd === d.ymd; })[0] || d; }); }); refes(false); }, refes = function (fora) { var r = R6(); if (fora) { pvV = r.pv; r.pv = r.pv.filter(function (x) { return !(x.t === o.t && x.y === o.y); }); } else if (pvV) r.pv = pvV; var sc = $('script[data-r6]'); if (sc) sc.textContent = JSON.stringify(r).replace(/</g, '\\u003c'); pinta(); if (pagDalt() && pagDalt().id === 'proves') pagPinta(); }, pvV = null, des = function () { (claus || []).forEach(function (i) { tuRun('agendaRev', ['des', i], null, function (er) { diu(er || 'No s\'ha pogut desfer'); }); }); };
+    tuRun('agendaRev', ['pv', [o.y, o.t]], function (r) { claus = Array.isArray(r) ? r : []; if (vol) des(); }, function (er) { if (!vol) torna(); diu(/No vàlid/.test(String(er)) ? 'Actualitza l\'script' : er || 'No s\'ha pogut esborrar'); });
+    tancaIDespres(function () { refes(true); diu('Prova esborrada', 'DESFÉS', function () { vol = true; torna(); if (claus) des(); diu('Prova restaurada'); }); });
+  }
   function fullProva(o) {
     var r = R6(), K = ntKey(o.sg), asg = {}, as = {}; try { asg = JSON.parse($('script[data-asg]').textContent); } catch (e) {}
     Object.keys(asg).forEach(function (k) { if (ntKey(k) === K && K) as = asg[k]; });
@@ -3314,7 +3322,7 @@ function appClient() {
     var pm = [ntNum(o.pes) ? 'Pes ' + ntTxt(ntNum(o.pes)) + ' %' : '', o.min ? 'mínim ' + nf(o.min) : '', lloc].filter(Boolean).join(' · '), mBib = { ic: 'auto_stories', nom: 'Lectures', at: ' data-bib="' + esc(sgVis(o.sg)) + '"', sub: bib ? ntBib(bn) : '', why: bib ? '' : 'Sense bibliografia' };
     obreFull(fxHTML({ dalt: fxFixa(fx) + fxShare(), ty: o.rec ? 'Recuperació' : 'Prova', q: dLlarg(o.y) + (hh ? ' · ' + hh : ''), f: fxFalta(o.y), r: d >= 0 && d <= 7, t: o.t, col: as.col, nota: [maj(pm || ''), hq[1] ? 'El calendari diu ' + hq[1] : ''].filter(Boolean).join(' · '), d: fila('Si no s\'aprova', sino) + fila('IA', ia) + fila('Professorat', as.prof) + (bib && !as.carpeta ? fila('Lectures', ntBib(bn)) : ''),
       b: [o.nt ? fxM({ nom: 'Afegeix nota', at: ' data-campn="' + esc(o.sg) + '"' }) : as.carpeta ? fxM({ nom: 'Carpeta', href: as.carpeta }) : bib ? fxM(mBib) : '', fxCampus(o.cu ? 'https://cv.uab.cat' : ''), fxB({ ic: 'event', nom: 'Mostra a l\'Agenda', at: ' data-fxag="' + esc(o.y) + '"' })],
-      mes: [as.carpeta && !o.nt ? '' : fxCarpeta(as), as.carpeta || !bib || o.nt ? fxR(mBib) : '', fxCorreu(as), o.cu ? fxDescarta({ uid: o.cu, sug: o.sug }, amagNom(o.t, 'prova')) : ''], peu: o.cu ? amagaH({ uid: o.cu, sug: o.sug, w: amagNom(o.t, 'prova') }) : '' }), function (s) { fxLliga(s, { fixa: fx, text: function () { return o.t + ' — ' + (o.q || dLlarg(o.y)); } }); });
+      mes: [as.carpeta && !o.nt ? '' : fxCarpeta(as), as.carpeta || !bib || o.nt ? fxR(mBib) : '', fxCorreu(as), o.cu ? fxDescarta({ uid: o.cu, sug: o.sug }, amagNom(o.t, 'prova')) : fxR({ ic: 'delete', nom: 'Esborra la prova', at: ' data-pvtreu', sub: 'De l\'app. Al Google Calendar es manté' })], peu: o.cu ? amagaH({ uid: o.cu, sug: o.sug, w: amagNom(o.t, 'prova') }) : '' }), function (s) { var tp = s.querySelector('[data-pvtreu]'); if (tp) tp.onclick = function () { segur(tp, 'prova', function () { provaTreu(o); }); }; fxLliga(s, { fixa: fx, text: function () { return o.t + ' — ' + (o.q || dLlarg(o.y)); } }); });
   }
   onW(R, 'click', function (e) { var b = e.target.closest && e.target.closest('[data-fxag]'); if (b) tancaIDespres(function () { if (S.sc) S.sc.agenda = 0; tab('agenda'); vesDia(b.dataset.fxag); }); });
   R.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-prova][role=button],.ap-ud[role=button]')) { e.preventDefault(); e.target.click(); } });
@@ -3964,7 +3972,7 @@ function appClient() {
 
 </script>
 <script>
-var APP_VER = '6.2.1', APP_NOTA = 'Marges del correu'; window.APP_VER = APP_VER; window.APP_NOTA = APP_NOTA;
+var APP_VER = '6.2.2', APP_NOTA = 'AiFE passa a AiF i proves que es poden esborrar'; window.APP_VER = APP_VER; window.APP_NOTA = APP_NOTA;
 var L = {get:function(k){try{return localStorage.getItem(k)}catch(e){return null}}, set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
 var URLA = L.get('uab_url'), CLAU = L.get('uab_k');
 // Línia de progrés: surt si fa més de 150 ms que hi ha feina. Si passa de 10 s, ho diu un cop
