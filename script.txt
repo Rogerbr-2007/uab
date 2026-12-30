@@ -18,7 +18,7 @@ const ICS_URL = 'ENGANXA AQUÍ L\'ENLLAÇ DEL CAMPUS VIRTUAL';
 // =====================================================
 const WEB_ = 'https://rogerbr-2007.github.io/uab/';   // l'única adreça d'on es pot baixar una versió nova
 const BASE_ = 1;                                       // contracte entre carregador i nucli (vegeu tools/ACTUALITZA.md)
-const INT_V_ = '6.0.1';                                // versió del nucli enganxat (la posa tools/build.py)
+const INT_V_ = '6.1';                                // versió del nucli enganxat (la posa tools/build.py)
 const PERMISOS_ = ["CalendarApp", "DocumentApp", "DriveApp", "GmailApp", "MailApp", "ScriptApp", "Session", "SpreadsheetApp", "Tasks", "UrlFetchApp"];                        // serveis de Google que ja té concedits aquest script (els posa tools/build.py)
 const V_OK_ = /^\d{1,3}\.\d{1,3}(\.\d{1,3})?$/, SHA_OK_ = /^[0-9a-f]{64}$/;
 const MIDA_MAX_ = 1500000;                             // caràcters del text baixat; avui en fa uns 330.000
@@ -1168,7 +1168,7 @@ function parcial(nom) {
 function enllacosApp() { return fullVals('Enllaços', 3).filter(r => r[0]).map(r => ({ nom: String(r[0]), url: String(r[1]).trim(), ini: /^(s[ií]|x|true|1)$/i.test(String(r[2]).trim()) })).filter(x => /^https:\/\//.test(x.url)); }
 function profsDe() { let l = []; try { l = fullVals('Professors', 5).filter(r => r[0]); } catch (e) {} return SG => l.filter(p => String(p[0]).trim().toUpperCase() === SG).map(p => ({ nom: String(p[1]), mail: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(p[2]).trim()) ? String(p[2]).trim() : '', tut: String(p[3]), desp: String(p[4] || '') })); }
 function oblidaApp() { treuCaches(); try { props().setProperty('dVer', String(Date.now())); } catch (e) {} }
-const VERSIO_SCRIPT = '6.0.1';
+const VERSIO_SCRIPT = '6.1';
 function resum(txt) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, txt, Utilities.Charset.UTF_8)); }
 function resIgual(ja) {
   const ts = Number(ja && ja.ts) || 0, ara = Date.now();
