@@ -18,7 +18,7 @@ const ICS_URL = 'ENGANXA AQUÍ L\'ENLLAÇ DEL CAMPUS VIRTUAL';
 // =====================================================
 const WEB_ = 'https://rogerbr-2007.github.io/uab/';   // l'única adreça d'on es pot baixar una versió nova
 const BASE_ = 1;                                       // contracte entre carregador i nucli (vegeu tools/ACTUALITZA.md)
-const INT_V_ = '5.1';                                // versió del nucli enganxat (la posa tools/build.py)
+const INT_V_ = '5.2';                                // versió del nucli enganxat (la posa tools/build.py)
 const PERMISOS_ = ["CalendarApp", "DocumentApp", "DriveApp", "MailApp", "ScriptApp", "Session", "SpreadsheetApp", "Tasks", "UrlFetchApp"];                        // serveis de Google que ja té concedits aquest script (els posa tools/build.py)
 const V_OK_ = /^\d{1,3}\.\d{1,3}(\.\d{1,3})?$/, SHA_OK_ = /^[0-9a-f]{64}$/;
 const MIDA_MAX_ = 1500000;                             // caràcters del text baixat; avui en fa uns 330.000
@@ -1189,7 +1189,7 @@ function desaCau(c, k, js, seg, t0) { if (js.length < 95000 && Number(c.get('app
 function treuCaches() { try { CacheService.getScriptCache().put('appCanvi', String(Date.now()), 600); } catch (e) {} try { CacheService.getScriptCache().removeAll(['appLent', 'appTot', 'appSet']); } catch (e) {} }
 // Quan canvies alguna cosa (full, accions de l'app…) apuntem l'hora: així l'app sap que ha de tornar a llegir
 function oblidaApp() { treuCaches(); try { props().setProperty('dVer', String(Date.now())); } catch (e) {} }
-const VERSIO_SCRIPT = '5.1';
+const VERSIO_SCRIPT = '5.2';
 function resum(txt) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, txt, Utilities.Charset.UTF_8)); }
 // Càrrega intel·ligent: l'app diu de quan són les seves dades. Si des d'aleshores no ha canviat res, responem «igual».
 // Mira poques coses i ràpides: el dia, la versió, l'hora de l'últim canvi apuntat i si hi ha cap tasca tocada.
@@ -1235,7 +1235,7 @@ function dadesLentes(avui) {
       const s = x.e.getStartTime(), tid = tascaDe(x.e);
       const ds = String(x.e.getDescription() || ''), cp = (ds.match(/Carpeta: (https:\/\/\S+)/) || [])[1] || '';
       const nf = !!x.e.getTag('nf');
-      return Object.assign({ titol: x.e.getTitle(), uid: String(x.e.getTag('uid') || ''), nf: nf, quan: diaCurt(s) + ' ' + fmt(s, 'H:mm'), ymd: ymd(s), falta: quanFalta(s, avui), tid: tid, feta: !nf && (!!(tid && fetes[tid]) || (s < ara && !tid)),
+      return Object.assign({ titol: x.e.getTitle(), uid: String(x.e.getTag('uid') || ''), nf: nf, nfu: x.e.getTag('nf') === 'u' ? 1 : undefined, quan: diaCurt(s) + ' ' + fmt(s, 'H:mm'), ymd: ymd(s), falta: quanFalta(s, avui), tid: tid, feta: !nf && (!!(tid && fetes[tid]) || (s < ara && !tid)),
         hist: String(x.e.getTag('hist') || '').split(';').filter(String).slice(-4),
         desc: descNeta(ds).slice(0, 900), carpeta: cp, campus: (ds.match(/(https:\/\/cv\.uab\.cat\S*)/) || [])[1] || 'https://cv.uab.cat' }, mitjanit(x.e), s > ara && SUG[amagK(x.e.getTag('uid'))] ? { sug: SUG[amagK(x.e.getTag('uid'))] } : {});
     });

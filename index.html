@@ -1193,6 +1193,9 @@ function appHTML(j, pwa) {
   unifica(j); alDia(j);
   try { window.__apJ = j; } catch (e) {}
   if (!j._alt) { j._alt = (j.entregues || []).filter(x => x.nf); j.entregues = (j.entregues || []).filter(x => !x.nf); }
+  // Una prova que només és al Campus surt de tot arreu si l'has entregada, si has dit que no és feina o si n'has descartat una d'igual (el Campus de vegades la publica dues vegades)
+  { const nD = y => new Date(String(y) + 'T12:00:00').getTime() / 864e5, fora = new Set(j.entregues.filter(x => x.feta).concat(j._alt.filter(x => x.nfu)).map(x => x.uid).filter(Boolean)), A = Array.isArray(j.amag) ? j.amag : [];
+    j = Object.assign({}, j, { examens: (j.examens || []).filter(x => !x.cu || !(fora.has(x.cu) || A.some(a => a.u === x.cu || (ntKey(a.t) === ntKey(x.titol) && Math.abs(nD(a.y) - nD(x.y)) <= 1.1)))) }); }
   // Una entrega vençuda (i la seva tasca) surt de tot arreu; si el dia de fer-la ha passat però el termini no, no és endarrerida: compta com d'avui
   { const ent = new Map((j.entregues || []).filter(x => x.tid).map(x => [x.tid, x])), fora = new Set(), tasques = [];
     (j.tasques || []).forEach(t => { if (!t.parent && tancada(ent.get(t.id) || t)) fora.add(t.id); });
@@ -3590,7 +3593,7 @@ function appClient() {
 
 </script>
 <script>
-var APP_VER = '5.1', APP_NOTA = 'Docents a dalt, les teves carpetes i ajustos més curts'; window.APP_VER = APP_VER; window.APP_NOTA = APP_NOTA;
+var APP_VER = '5.2', APP_NOTA = 'Les proves entregades o descartades ja no compten enlloc'; window.APP_VER = APP_VER; window.APP_NOTA = APP_NOTA;
 var L = {get:function(k){try{return localStorage.getItem(k)}catch(e){return null}}, set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
 var URLA = L.get('uab_url'), CLAU = L.get('uab_k');
 function post(body, ms){
