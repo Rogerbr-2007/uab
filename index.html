@@ -326,6 +326,7 @@ function pvBloc(t) { const m = sgPla(t).match(/\bbloc ([a-z]?\d?)\b/); return m 
 // Una prova surt un sol cop. l: [{ g: 1 si l'ha posada l'script des de la guia, cv: 1 si és del Campus, sg, y: dia, rec: 1 si és recuperació, a, b: inici i final (null si no té hora), t }].
 // Torna [[la de la guia, l'altra], …]: mateix dia, mateixa assignatura i les dues proves (o les dues recuperacions), una de la guia i l'altra no.
 // No s'ajunten mai: dues que no són de la guia; dues que tenen hora i no coincideixen; blocs diferents («bloc 1» i «bloc 2»); una del Campus que parla d'una altra cosa; ni si n'hi ha dues que hi encaixen igual
+function nomLlarg(t) { return String(t == null ? '' : t).replace(/^([^·]{2,14} · )(GG|[A-C])(?= · |$)/, (x, a, b) => a + (b === 'GG' ? 'Gran grup' : 'Seminari ' + b)); }   // 5.3: «DSAPP · A» → «DSAPP · Seminari A»
 function pvParelles(as, l) {
   const out = [], us = {};
   l.forEach((g, i) => {
@@ -465,7 +466,7 @@ Object.assign(GICO, { /* fons */ smartphone: ["M280-40q-33 0-56.5-23.5T200-120v-
 const TOMATA = '<path d="M12 9.2c4.4 0 7.8 2.5 7.8 5.8S16.4 21 12 21 4.2 18.3 4.2 15s3.4-5.8 7.8-5.8z"/><path d="M12 8.4c-1.4-.2-2.6-.8-3.6-1.8 1.3-.3 2.5-.2 3.6.3V4.4h1v2.5c1.1-.5 2.3-.6 3.6-.3-1 1-2.2 1.6-3.6 1.8z"/>';
 function II(n, col, sz) { return '<span class="ap-ii" aria-hidden="true">' + gi(n, 1, col || 'currentColor', sz || 18) + '</span>'; }
 function gi(n, ple, col, sz) { sz = sz || 22; const c = col || 'currentColor'; if (n !== 'tomata' && !GICO[n]) n = 'info'; if (n === 'tomata') return '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '" fill="' + c + '" aria-hidden="true">' + TOMATA + '</svg>'; return '<svg viewBox="0 -960 960 960" width="' + sz + '" height="' + sz + '" fill="' + c + '" aria-hidden="true"><path d="' + GICO[n][ple ? 1 : 0] + '"/></svg>'; }
-function appLibs() { return 'var COM_MARCA=' + JSON.stringify(COM_MARCA) + ',CARP_MARCA=' + JSON.stringify(CARP_MARCA) + ';var GICO=' + JSON.stringify(GICO) + ';var TOMATA=' + JSON.stringify(TOMATA) + ';' + gi.toString() + ';var ORDRE_INI=' + JSON.stringify(ORDRE_INI) + ';' + [horaDe, ntNum, ntTxt, ntKey, ntParts, ntNota, ntMitjana, ntEvol, ntSpark, ntCos, ntCurs, ntRec, ntBib, ntRes, txDates, rpTxt, rpIc, terminiDe, tancada, ntVenc, ntCampE, ntFalta, ntReparteix, ordreIni, ntDia, ntAvui, ntPar, ntEvs, ntDat, ntBloq, ntAviat, ntSimF, ntVer, ntSim, ratlla, etNom, etiq, marcaT, llegMk, netDesc, netNotes, posaNotes, comURL, comEs, carpURL, carpK, carpEs, carpDe, revN, revFila, revPosaFila, cer].map(function (f) { return f.toString(); }).join(';') + ';'; }
+function appLibs() { return 'var COM_MARCA=' + JSON.stringify(COM_MARCA) + ',CARP_MARCA=' + JSON.stringify(CARP_MARCA) + ';var GICO=' + JSON.stringify(GICO) + ';var TOMATA=' + JSON.stringify(TOMATA) + ';' + gi.toString() + ';var ORDRE_INI=' + JSON.stringify(ORDRE_INI) + ';' + [horaDe, ntNum, ntTxt, ntKey, ntParts, ntNota, ntMitjana, ntEvol, ntSpark, ntCos, ntCurs, ntRec, ntBib, ntRes, txDates, rpTxt, rpIc, terminiDe, tancada, ntVenc, ntCampE, ntFalta, ntReparteix, ordreIni, ntDia, ntAvui, ntPar, ntEvs, ntDat, ntBloq, ntAviat, ntSimF, ntVer, ntSim, ratlla, etNom, etiq, marcaT, llegMk, netDesc, netNotes, posaNotes, comURL, comEs, carpURL, carpK, carpEs, carpDe, revN, revFila, revPosaFila, cer, nomLlarg].map(function (f) { return f.toString(); }).join(';') + ';'; }
 const TAB_ICO = { agenda: 'event', tasques: 'check_circle', inici: 'home', entregues: 'inbox', uni: 'school' };
 const FLETXA = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4.500M11 5l-7 7 7 7"/></svg>';
 const APP_TABS = [['agenda', 'Agenda'], ['tasques', 'Tasques'], ['inici', 'Inici'], ['entregues', 'Entregues'], ['uni', 'UAB']];
@@ -1159,7 +1160,7 @@ function unifica(j) {
       const g = l[k[0]], o = l[k[1]], y = g.y, T = pvTitol(as, g.sg, g.t, o.t), h = o.a == null && g.a != null ? g : o, alt = [g.t, o.t].filter(t => t !== T), un = t => t === g.t || t === o.t;
       const pg = pr.find(p => p.y === y && p.t === g.t), po = pr.find(p => p.y === y && p.t === o.t), xg = j.examens.find(x => x.y === y && x.titol === g.t), xo = j.examens.find(x => x.y === y && x.titol === o.t);
       if (pg) { const ph = h === o && po ? po : pg; Object.assign(pg, { t: T, q: ph.q, pes: pg.pes || (po && po.pes) || 0, min: pg.min || (po && po.min) || '', ry: pg.ry || (po && po.ry) || '', alt: alt }); if (po) { pg.amaga = pg.amaga && po.amaga; j.proves = j.proves.filter(p => p !== po); } }
-      if (xg && xo) { const xh = h === o ? xo : xg, lloc = x => String(x.quan || '').split(' · ').slice(h1(x.quan) ? 2 : 1).join(' · '), q = xh.quan + (lloc(xh) || !lloc(h === o ? xg : xo) ? '' : ' · ' + lloc(h === o ? xg : xo)); Object.assign(xo, { titol: T, quan: q, pes: xg.pes || xo.pes, min: xg.min || xo.min, blocs: (xg.blocs || 0) + (xo.blocs || 0), fets: (xg.fets || 0) + (xo.fets || 0), alt: alt }); j.examens = j.examens.filter(x => x !== xg); }
+      if (xg && xo) { const xh = h === o ? xo : xg, lloc = x => String(x.quan || '').split(' · ').slice(h1(x.quan) ? 2 : 1).filter(z => z !== HP_TX).join(' · '), q = xh.quan + (lloc(xh) || !lloc(h === o ? xg : xo) ? '' : ' · ' + lloc(h === o ? xg : xo)); Object.assign(xo, { titol: T, quan: q, pes: xg.pes || xo.pes, min: xg.min || xo.min, blocs: (xg.blocs || 0) + (xo.blocs || 0), fets: (xg.fets || 0) + (xo.fets || 0), alt: alt }); j.examens = j.examens.filter(x => x !== xg); }
       else if (xg) Object.assign(xg, { titol: T, alt: alt });
       if (o.cv) (j.entregues || []).forEach(x => { if (x.ymd === y && x.titol === o.t) Object.assign(x, { titol: T, pes: xg && xg.pes, min: xg && xg.min }); });
       const net = evs => { const eo = evs.find(e => e.titol === o.t && e.det), eg = evs.find(e => e.titol === g.t && e.det), q = eo || eg; if (!q) return evs; const r = evs.filter(e => e !== eg || (e === q && !o.cv)); q.titol = T; if (eo && eg && !eo.lloc) { eo.lloc = eg.lloc; if (eo.det) eo.det.l = eg.det.l; } return r; };
@@ -1173,6 +1174,8 @@ function unifica(j) {
 }
 // Amaga una entrada del Campus de la còpia guardada (o la torna, si encara es té). L'script ho confirma després
 // Com se'n diu, segons el títol, i la concordança: [nom, amb article, femení]
+function maj1(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+const HP_TX = 'matí, hora per confirmar';   // 5.3: una prova sense hora. Al Google Calendar va de 8:00 a 13:00; aquí no es diu mai com si fos l'hora
 function amagNom(t, def) { const n = String(t || '').replace(/^[^·]{1,12} · /, ''), k = /\bex[aà]mens?\b/i.test(n) ? 'examen' : /\b(prova|control|parcial)\b/i.test(n) ? 'prova' : /\btreball\b/i.test(n) ? 'treball' : /\blectur(a|es)\b/i.test(n) ? 'lectura' : def || 'entrega'; return { n: k, a: /^[aeiou]/.test(k) ? 'l\'' + k : k === 'treball' ? 'el treball' : 'la ' + k, f: k !== 'examen' && k !== 'treball' }; }
 // g: [n | m, quina, dia]
 function amagDe(g, w) { const q = '«' + (g && g[1]) + '»' + (g && g[2] ? ' (' + dataLlarga(g[2]) + ')' : ''); return !g || !g[1] ? '' : g[0] === 'm' ? 'Sembla ' + (w.f ? 'la mateixa ' : 'el mateix ') + w.n + ' que ' + q + '.' : 'Correspon a ' + q + '.'; }
@@ -1355,7 +1358,8 @@ function appHTML(j, pwa) {
   // Una entrada del Campus que sembla que només és per penjar la nota: es pregunta un cop. Si venç en 48 h, ja hi és com a entrega (i la seva fitxa ho diu)
   const cmpG0 = j.entregues.concat(j._alt || []).filter(x => x.sug && x.sug[0] === 'n' && !x.feta && x.uid && x.ymd >= avui && !tancada(x, araMs) && cmpE.indexOf(x) < 0);
   const cmpR = revN(j);
-  const cmpQ = (cmpR ? 1 : 0) + cmpG0.length + cmpE.length + cmpN.length + cmpT.length + cmpAu.length + (cmpEs.length ? 1 : 0) + cmpI.length;
+  const cmpNm = j.noms && +j.nomsN > 0 ? +j.nomsN : 0;   // 5.3: noms per posar iguals, una sola línia
+  const cmpQ = (cmpR ? 1 : 0) + (cmpNm ? 1 : 0) + cmpG0.length + cmpE.length + cmpN.length + cmpT.length + cmpAu.length + (cmpEs.length ? 1 : 0) + cmpI.length;
   const cmpF = (c, attr, t, s, r) => '<div class="ap-cf1"><i class="ap-sd" style="background:' + (c || 'var(--mut)') + '"></i><div class="x"' + (attr == null ? ' style="cursor:default"' : K1 + attr) + '><b>' + E(t) + '</b><small' + (r ? ' class="r"' : '') + '>' + E(s) + '</small></div></div>';
   const quanT = t => { const d = new Date(t), y = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); return (y === avui ? 'avui' : dataLlarga(y)) + ', ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); };
   // «Reparteix-les»: la càrrega dels 7 dies següents (classes, tasques, entregues i proves)
@@ -1370,6 +1374,7 @@ function appHTML(j, pwa) {
     (cmpEs.length ? cmpF('var(--red)', ' data-pg="dades"', 'L\'script requereix una revisió', 'Sistema') : '') +
     cmpI.map(x => cmpF('var(--red)', ' data-pg="priv"', x.k === 'clau' ? 'S\'ha generat una clau nova' : 'Accés des d\'un aparell nou', (x.n ? x.n + ' · ' : '') + quanT(x.t))).join('') +
     (cmpR ? cmpF('', ' data-prev', 'Revisió de l\'agenda', cmpR + (cmpR === 1 ? ' element per revisar' : ' elements per revisar')) : '') +
+    (cmpNm ? cmpF('', ' data-nomsob', 'Noms', cmpNm + (cmpNm === 1 ? ' nom per posar igual' : ' noms per posar iguals')) : '') +
     cmpG0.map(x => cmpF(colSg(x.sigla) || colTit(x.titol), entDet(x), x.titol, 'Per confirmar · ' + dCurt(x.ymd))).join('') +
     cmpN.map(o => { const p = ntNum(o.r.v[2]), t = o.sg + ' · ' + o.r.v[1]; return cmpF(colSg(o.sg), ' data-prova="' + enc({ t: t, sg: o.sg, y: o.x.y, q: dataLlarga(o.x.y), pes: p || 0, min: o.r.v[3] || '', ry: '', rec: false, nt: 1 }) + '"', t, 'Falta la nota · feta ' + dCurt(o.x.y)); }).join('') +
     cmpT.map(t => cmpF(colSg(t.s) || colTit(t.titol), ' data-tk="' + tdata(t) + '"', t.titol, 'Endarrerida · era per ' + (t.due === ymdMes(avui, -1) ? 'ahir' : 'al ' + dataLlarga(t.due)))).join('') + (cmpQ ? '</div>' : '') + rpt;
@@ -1425,7 +1430,7 @@ dema: (gran && gran.dema) || (vacH && tornaD) ? '' : dema1,
   const iniB = (() => { const l0 = ordre.filter(k => k === 'accessos' || blocs[k]), l = vacH && l0.indexOf('ara') >= 0 && l0.indexOf('properament') >= 0 ? l0.filter(k => k !== 'properament').reduce((m, k) => m.concat(k === 'ara' ? [k, 'properament'] : [k]), []) : l0, i = l.indexOf('accessos'); if (i < 0) return l.map(k => blocs[k]).join('');
     const nb = i === l.length - 1 || true;
     blocs.accessos = '<nav class="ap-ac' + (i ? '' : ' nt') + (nb ? ' nb' : '') + '" aria-label="Dreceres">' + accL + '</nav>'; return l.map(k => blocs[k]).join(''); })();
-  const inici = cercaH + (pwa && j.car ? '<div data-scr role="status"></div>' : '') + aturat + refet + stale + cursB + assistB + iniB + upd;
+  const inici = cercaH + (pwa && j.car ? '<div data-scr role="status"></div>' : '') + (+j.calP > 0 ? '<div class="ap-bn" data-calp role="status" style="margin-bottom:14px">Google Calendar no ha respost · ' + (+j.calP === 1 ? '1 canvi pendent' : +j.calP + ' canvis pendents') + '. Es tornarà a provar automàticament.</div>' : '') + aturat + refet + stale + cursB + assistB + iniB + upd;
 
   // ---- AGENDA
   const dsel = (j.dies.find(x => x.ymd === avui) || j.dies[0] || {}).ymd;
@@ -1449,7 +1454,7 @@ dema: (gran && gran.dema) || (vacH && tornaD) ? '' : dema1,
   const perque = y => { const v = (j.curs || []).find(c => c.k === 'v' && c.ymd <= y && (c.fi || c.ymd) >= y), f = (j.curs || []).find(c => c.k !== 'v' && c.k !== 'p' && c.k !== 'i' && c.ymd === y); return v ? 'Vacances fins a ' + dataLlarga(v.fi || v.ymd) + '.' : f ? f.t + '.' : 'Cap activitat aquest dia.'; };
   const filaE = e => (c => '<div class="ap-pe ken' + (c ? ' sr" style="' + c : '') + '"' + entDet(e) + '><div class="x"><b>' + E(e.titol) + '</b><small>' + (horaDe(e.quan) ? 'Venç a ' + ntLes(horaDe(e.quan)) : 'Venç aquest dia') + '</small></div>' + etE(e) + '</div>')(ratlla(colEv(e.titol, e.sigla)));
   const diaPanel = x => { const ls = pend.filter(e => e.ymd === x.ymd && !(x.evs.length && horaDe(e.quan))),   // a l'horari ja hi surten amb l'hora
-      pr = pvSH(x.ymd, x.evs).map(p => { const c = ratlla(colEv(p.titol)); return '<div class="ap-pe kex' + (c ? ' sr" style="' + c : '') + '"' + K1 + ' data-prova="' + enc(pvO(p)) + '"><div class="x"><b>' + E(p.titol) + '</b><small>' + E(['Sense hora', ntNum(p.pes) ? 'pes ' + ntTxt(ntNum(p.pes)) + ' %' : ''].filter(Boolean).join(' · ')) + '</small></div>' + etiq('pv', p.titol) + '</div>'; }).concat(ls.filter(pvE).map(filaE)), en = ls.filter(e => !pvE(e));
+      pr = pvSH(x.ymd, x.evs).map(p => { const c = ratlla(colEv(p.titol)); return '<div class="ap-pe kex' + (c ? ' sr" style="' + c : '') + '"' + K1 + ' data-prova="' + enc(pvO(p)) + '"><div class="x"><b>' + E(p.titol) + '</b><small>' + E([String(p.quan || '').indexOf(HP_TX) >= 0 ? maj1(HP_TX) : 'Sense hora', ntNum(p.pes) ? 'pes ' + ntTxt(ntNum(p.pes)) + ' %' : ''].filter(Boolean).join(' · ')) + '</small></div>' + etiq('pv', p.titol) + '</div>'; }).concat(ls.filter(pvE).map(filaE)), en = ls.filter(e => !pvE(e));
     return '<div data-dp="' + E(x.ymd) + '"' + (x.ymd === dsel ? '' : ' style="display:none"') + '>' + (pr.length ? sec(pr.length === 1 ? 'Prova d\'aquest dia' : 'Proves d\'aquest dia', pr.join('')) : '') + (x.evs.length ? tl(x) : '<section class="ap-c">' + buit(gi('event_available', 0, 'var(--acc)', 40), 'Dia lliure', perque(x.ymd)) + '</section>') +
     (en.length ? sec('Entregues d\'aquest dia', en.map(filaE).join('')) : '') +
     (l => l.length ? sec('Tasques d\'aquest dia', l.map(t => tk(t)).join('')) : '')(j.tasques.filter(t => t.due === x.ymd && !pend.some(e => e.tid === t.id && e.ymd === x.ymd))) + '</div>'; };
@@ -1468,7 +1473,7 @@ dema: (gran && gran.dema) || (vacH && tornaD) ? '' : dema1,
     const dins = {}; (j.dies || []).forEach(d => { dins[d.ymd] = d; (d.evs || []).forEach(e => { const xe = (j.examens || []).find(x => x.y === d.ymd && x.titol === e.titol); add(d.ymd, { g: sgE(e.titol, e.det && e.det.s), fi: e.fi, pv: xe ? pvO(xe) : null, ty: ({ ex: 'pv', st: 'st', tm: 'tm' })[tipusC(e.nom, e.titol).trim()] || 'cl', n: e.ini, h: e.det ? String(e.det.h).split('–')[0] : '', t: e.titol, s: lloc(e.lloc), c: colEv(e.titol, e.det && e.det.s), det: e.det ? Object.assign({ tt: e.titol }, e.det, tipusC(e.nom, e.titol) === ' ex' ? { ex: 1 } : {}) : null }); }); });
     (j.assig || []).forEach(a => (a.sem || []).forEach(c => { if (!dins[c.y]) add(c.y, { g: a.sigla, fi: hNum(String(c.h || '').split('–')[1]), ty: tipusC('', c.t) ? 'pv' : 'cl', n: hNum(c.h), h: String(c.h || '').split('–')[0], t: c.t, s: lloc(c.l), c: colAs(a), det: { tt: c.t, id: '', y: c.y, est: false, d: dataLlarga(c.y), h: String(c.h || ''), l: c.l || '', s: a.sigla, g: '', a: '', t: '' } }); }));
     pend.forEach(x => add(x.ymd, { n: hNum(horaDe(x.quan)) || 23.99, h: horaDe(x.quan), t: x.titol, ty: pvE(x) ? 'pv' : 'en', s: pesT(x), c: colEv(x.titol, x.sigla), ent: entObj(x) }));
-    (j.examens || []).filter(x => x.y && !esEnt(x) && !(dins[x.y] && (dins[x.y].evs || []).some(e => e.titol === x.titol))).forEach(x => add(x.y, { n: hNum(hTxt(x.quan)), h: hTxt(x.quan), t: x.titol, s: x.pes ? 'pes ' + x.pes + ' %' : '', ty: 'pv', c: colEv(x.titol), pv: pvO(x) }));
+    (j.examens || []).filter(x => x.y && !esEnt(x) && !(dins[x.y] && (dins[x.y].evs || []).some(e => e.titol === x.titol))).forEach(x => add(x.y, { n: hNum(hTxt(x.quan)), h: hTxt(x.quan), t: x.titol, s: [String(x.quan || '').indexOf(HP_TX) >= 0 ? HP_TX : '', x.pes ? 'pes ' + x.pes + ' %' : ''].filter(Boolean).join(' · '), ty: 'pv', c: colEv(x.titol), pv: pvO(x) }));
     (j.curs || []).filter(c => c.k !== 'p' && c.ymd).forEach(c => { let y = c.ymd, i = 0; do { add(y, { ty: c.k === 'i' ? 'al' : 'fe', n: -1, h: '', t: c.t, s: '', c: '' }); y = ymdMes(y, 1); } while (c.fi && y <= c.fi && ++i < 120); });
     const pv = (j.proves && j.proves.length ? j.proves.filter(p => !p.amaga).map(p => ({ t: p.t, sg: p.sg, y: p.y, q: p.q, pes: p.pes, min: p.min, ry: p.ry, rec: p.rec })) : (j.examens || []).map(pvO)).filter(p => p.y && p.y >= avui).sort((a, b) => a.y < b.y ? -1 : a.y > b.y ? 1 : 0);
     const k = {}; (j.tasques || []).filter(t => !t.parent && t.due && !pend.some(e => e.tid === t.id && e.ymd === t.due)).forEach(t => { (k[t.due] = k[t.due] || []).push({ n: 99, h: '', t: t.titol, s: '', ty: 'tk', c: colSg(t.s) || colEv(t.titol), tk: tobj(t) }); });
@@ -1670,7 +1675,7 @@ dema: (gran && gran.dema) || (vacH && tornaD) ? '' : dema1,
       const gris = x => fR('man', 'task_alt', 'Resolt · ' + E(dataLlarga(ymdT(x.t))) + ' · ' + E(String(x.que).split(/\. (?=Es torna|Demà)/)[0].replace(/\.$/, '')) + (x.n > 1 ? ' · ' + x.n + ' vegades' : ''), '', '', 'ap-rs', ' data-resolt');
       const am = Array.isArray(j.amag) ? j.amag : [], cR = pwa && j.car && typeof j.car === 'object' ? j.car : null, er = cR && cR.err;
       return tG('Agenda', '<div data-revag></div>' + // «Revisió de l'agenda» (l'omple qui en tingui les dades). I els noms estàndard (5.1)
-          '<button type="button" class="ap-fil' + (j.noms ? '" data-nomsob' : ' ap-off" aria-disabled="true" data-why="Actualitza l\'script"') + '>' + cer('man', 'edit') + '<span class="x"><b>Noms</b><small>' + (j.noms ? 'El mateix format al calendari i a les tasques' : 'Actualitza l\'script') + '</small></span></button>' +
+          '<button type="button" class="ap-fil' + (j.noms ? '" data-nomsob' : ' ap-off" aria-disabled="true" data-why="Actualitza l\'script"') + '>' + cer('man', 'edit') + '<span class="x"><b>Noms</b><small>' + (j.noms ? +j.nomsN > 0 ? +j.nomsN === 1 ? '1 nom per posar igual' : +j.nomsN + ' noms per posar iguals' : 'El mateix format al calendari i a les tasques' : 'Actualitza l\'script') + '</small></span></button>' +
           (am.length ? '<details class="ap-fd ap-ama" data-amag><summary class="ap-fil">' + cer('man', 'visibility_off') + '<span class="x"><b>Elements descartats (<span data-amagn>' + am.length + '</span>)</b></span></summary>' + j.amag.map(x => '<div class="ap-r"><div class="x"><b>' + E(x.t) + '</b><small>' + E(dataLlarga(x.y) + (typeof x.p === 'string' ? ' · Descartat automàticament: només publica la qualificació de «' + x.p + '».' : '')) + '</small></div><button type="button" class="ap-eb" data-amagat="' + E(x.u) + '" aria-label="Restaura: ' + E(x.t) + '">Restaura</button></div>').join('') + '</details>' : '')) +
         tG('Canvis', '<button type="button" class="ap-fil" data-pg="canvis"><span class="x"><b>Canvis al Campus</b></span><span class="n">' + (j.canvis.length || 'Cap') + '</span></button>' + fB(' data-ddk="hist"', 'history', 'Últims canvis', 'Fets des de l\'app; es poden desfer')) +
         tG('Estat', fR('cam', 'cloud', j.estat && j.estat.campus ? 'Campus llegit ' + E(fa(j.estat.campus)) : 'Campus encara no llegit', vius.length ? 'Hi ha un error actiu (detall a sota)' : sols.length ? 'Cap acció necessària · errors resolts' : 'Sense errors els últims 7 dies', '', '', ' data-estc') + ag(vius).map(fila).join('') +
@@ -1959,7 +1964,7 @@ function appClient() {
       (pdX ? '<button type="button" class="ap-pdr" data-pdx><span>' + esc(senseSg(pdX.t)) + '</span><small>' + esc(dRel(pdX.y) + (pdX.pes ? ' · ' + pdX.pes + ' %' : '')) + '</small></button>' : '') + '</div>' : '';
     var au = []; try { au = JSON.parse($('script[data-aula]').textContent); } catch (e) {} var cau = au.filter(function (c) { return c.titol === o.tt && c.y === o.y; })[0];
     var loc = o.l && !/^https?:/.test(o.l) ? o.l : '', fv = faltaVal(o), nomS = sgN || o.s, mails = as.mail ? as : {}, prin = o.est ? 0 : o.t ? 1 : 2;
-    obreFull(fxHTML({ dalt: fxShare(), ty: o.est ? 'Estudi' : o.ex ? etNom('pv', o.tt) : 'Classe', q: dLlarg(o.y) + ' · ' + o.h, f: fxFalta(o.y), t: o.tt, col: as.col || colEvT(o.tt, asg),
+    obreFull(fxHTML({ dalt: fxShare(), ty: o.est ? 'Estudi' : o.ex ? etNom('pv', o.tt) : nomLlarg(o.tt) !== String(o.tt || '') ? nomLlarg(o.tt).split(' · ')[1] : 'Classe', q: dLlarg(o.y) + ' · ' + o.h, f: fxFalta(o.y), t: o.tt, col: as.col || colEvT(o.tt, asg),
       xtra: (loc || o.g ? '<p class="ap-fxn">' + [loc ? esc(loc) + (cau ? ' <b class="r">· aula canviada</b> (abans ' + esc(cau.abans) + ')' : '') : '', o.g ? 'Grup ' + esc(o.g) : ''].filter(Boolean).join(' · ') + '</p>' : '') + pdH,
       b: [prin === 0 ? fxM({ nom: 'Pomodoro', at: ' data-pomo' }) : prin === 1 ? fxM({ nom: 'Entra a la reunió', href: o.t }) : fxM({ nom: 'Afegeix una anotació', at: ' data-nota' }), fxB({ ic: 'event', nom: 'Mostra a l\'Agenda', at: ' data-fxag="' + esc(o.y) + '"' })],
       mes: o.est ? [fxR({ ic: 'edit_calendar', nom: 'Mou el bloc', at: ' data-mou aria-expanded="false"' })] :
@@ -2007,14 +2012,15 @@ function appClient() {
       b: [o.nf ? fxM({ nom: 'Crea una tasca', at: ' data-festasca="' + esc(o.uid) + '"' }) : fxM({ nom: 'Entregada', at: ' data-ent="' + esc(o.tid || '') + '"', why: o.feta ? 'Ja entregada' : o.tid ? '' : 'Sense tasca associada' }), fxCampus(hiC, !o.feta && o.tid),
         fxB({ ic: 'event', nom: 'Canvia la data', at: ' data-fercd aria-expanded="false"', why: tk ? '' : sT })],
       mes: [fxCarpeta(as), fxR({ ic: 'edit', nom: 'Edita la tasca', at: ' data-fered', why: tk ? '' : sT }), fxEsp(tk, sT), fxR({ ic: 'history', nom: 'Canvis de data', at: ' data-fxh aria-expanded="false"', why: hist.length ? '' : 'Cap canvi' }) + '<div class="ap-fxe" data-fxhx hidden>' + hist.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div>',
-        !amagaHi() && o.uid && !o.feta && !o.nf && !prop ? fxR({ ic: 'visibility_off', nom: 'Descarta la tasca', at: ' data-nofeina', sub: 'Es manté al calendari' }) : fxDescarta(o, w), fxEsborra(tk, sT)],
+        !amagaHi() && o.uid && !o.feta && !o.nf && !prop ? fxR({ ic: 'visibility_off', nom: 'Descarta la tasca', at: ' data-nofeina', sub: 'Es manté al calendari' }) : fxDescarta(o, w), fxEsborra(tk, sT, prop)],
       peu: amagaH(Object.assign({}, o, { w: w })) }), function (s) {
       fxLliga(s, { tk: tk, fixa: fx, text: function () { return o.t + ' — venç ' + o.q; } }); fxTn(s, o.tid, o.t);
       if (tk) { espLliga(s, tk); fxEsbLliga(s, tk); s.querySelector('[data-fered]').onclick = function () { fullTasca(tk, 1); }; }
       var hb = s.querySelector('[data-fxh]:not([data-why])'); if (hb) hb.onclick = function () { fxMostra(hb, s.querySelector('[data-fxhx]')); };
       var nfb = s.querySelector('[data-nofeina]'); if (nfb) nfb.onclick = function () { nfb.disabled = true; tuRun('noFeina', [o.uid], function () { vib(); tancaFull(); toast('Tasca descartada. Es manté al calendari.'); if (window.apRecarrega) setTimeout(window.apRecarrega, 600); }, function (er) { nfb.disabled = false; toast(/acció/.test(String(er && (er.message || er))) ? 'Actualitza l\'script' : 'No s\'ha pogut completar'); }); }; });
   }
-  function fxEsborra(t, why) { return fxR({ ic: 'delete', nom: 'Esborra la tasca', at: ' data-esb', why: t && t.id ? '' : why || 'Sense tasca associada' }) + '<div class="ap-fxe" data-esbx hidden><div class="ap-sb"><button type="button" class="ap-eb" data-es1>Només aquesta</button><button type="button" class="ap-eb" data-es2>Tota la sèrie</button></div></div>'; }
+  function calViu() { return (window.__apJ || {}).nomsN !== undefined; }   // script 5.3: el que canvia aquí, canvia al Google Calendar
+  function fxEsborra(t, why, prop) { return fxR({ ic: 'delete', nom: prop && calViu() ? 'Esborra l\'entrega' : 'Esborra la tasca', sub: prop && calViu() && t && t.id ? 'També del Google Calendar' : '', at: ' data-esb', why: t && t.id ? '' : why || 'Sense tasca associada' }) + '<div class="ap-fxe" data-esbx hidden><div class="ap-sb"><button type="button" class="ap-eb" data-es1>Només aquesta</button><button type="button" class="ap-eb" data-es2>Tota la sèrie</button></div></div>'; }
   function fxEsbLliga(s, o) { var b = s.querySelector('[data-esb]:not([data-why])'), x = s.querySelector('[data-esbx]'); if (!b) return; var fora = function (m) { s.__surt = null; delete (window.__apEdP || {})[o.id]; edOblida(o.id); tancaFull(); esborra(o.id, m); };
     if (o.rep) b.setAttribute('aria-expanded', 'false'); b.onclick = function () { if (!o.rep) { fora(); return; } if (fxMostra(b, x)) x.querySelector('[data-es1]').focus(); }; x.querySelector('[data-es1]').onclick = function () { fora('una'); }; x.querySelector('[data-es2]').onclick = function () { fora('serie'); }; }
   function fxSubs(o) { return o.subs && o.subs.length ? '<div class="ap-fxs" role="group" aria-label="Subtasques">' + o.subs.map(function (x) { return '<div class="ap-t"><input type="checkbox" data-id="' + esc(x.id) + '" aria-label="Feta: ' + esc(x.nom) + '"><span class="x"><b>' + esc(x.nom) + '</b></span></div>'; }).join('') + '</div>' : ''; }
@@ -2725,7 +2731,7 @@ function appClient() {
     var cap = function (f) { return maj(String(f || '')); }, bt = function (a, t, x, pl) { return '<button type="button" class="ap-eb' + (pl ? ' pl' : '') + '" ' + a + ' aria-label="' + esc(t + ': ' + x.s.t) + '">' + esc(t) + '</button>'; }, no = function (x) { return bt('data-rgno', 'Deixa-ho així', x); };
     var fitxa = function (x) {
       var h, c, b, p = '';
-      if (x.r === 'd') { h = x.s.t; c = dl([['Ara', quan(x.s)], ['Quedaria', quan(x.q), 'Segons ' + (x.q.f === 'Campus' ? 'el Campus' : x.q.f === 'guia docent' ? 'la guia docent' : 'el ' + x.q.f)]]); b = bt('data-rgok', 'Corregeix', x, 1) + no(x); if (x.s.f === 'Google Tasks') p = 'Es corregeix el dia de la tasca.'; }
+      if (x.r === 'd') { h = x.s.t; c = x.h8 ? dl([['Ara', quan(x.s) + ' · tot el dia'], ['Quedaria', quan(x.q), 'Tot el matí, mentre no se sàpiga l\'hora']]) : dl([['Ara', quan(x.s)], ['Quedaria', quan(x.q), 'Segons ' + (x.q.f === 'Campus' ? 'el Campus' : x.q.f === 'guia docent' ? 'la guia docent' : 'el ' + x.q.f)]]); b = bt('data-rgok', 'Corregeix', x, 1) + no(x); if (x.s.f === 'Google Tasks') p = 'Es corregeix el dia de la tasca.'; }
       else if (x.r === 'x') { var mt = x.q.y === x.s.y, et = function (z) { return mt ? z.h : dataLlarga(z.y); }; h = 'Dues dates per a la mateixa prova'; if (mt) h = 'Dues hores per a la mateixa prova'; c = dl([[esc(cap(x.q.f)), quan(x.q), x.q.t], [esc(cap(x.s.f)), quan(x.s), x.s.t]]); b = bt('data-rgok="0"', 'Mantén ' + et(x.q), x) + bt('data-rgok="1"', 'Mantén ' + et(x.s), x) + (x.s.f === 'Campus' ? '' : no(x)); p = x.s.f === 'Campus' ? 'Del Campus només se\'n pren el dia. Confirma-ho amb el professorat.' : 'Confirma-ho amb el professorat.'; }
       else { h = x.n ? 'Element repetit ' + x.n + ' dies' : 'Element repetit'; c = dl([['Es manté', x.q.t, quan(x.q) + ' · ' + cap(x.q.f)], ['S\'amaga', x.s.t, quan(x.s) + ' · ' + cap(x.s.f)]]); b = bt('data-rgok', 'Amaga', x, 1) + no(x); p = 'S\'amaga només a l\'app. No s\'esborra.'; }
       return '<div class="ap-rgc" data-rgk="' + esc(x.k) + '"><h4>' + esc(h) + '</h4>' + c + (p ? '<p>' + esc(p) + '</p>' : '') + '<div class="ap-sb">' + b + '</div></div>'; };
@@ -2734,7 +2740,7 @@ function appClient() {
     var pinta = function (s) {
       var l = V.l, U = V.u || [], H = V.h || [], mes = Math.max(0, (+V.n || 0) - l.length);
       s.querySelector('[data-rgc]').innerHTML = (l.length ? l.map(fitxa).join('') + (mes ? '<p class="ap-m">' + mes + ' més en acabar aquests.</p>' : '') : V.no ? '<p class="ap-m">Ara no es pot revisar: Google no ha respost. Es torna a provar automàticament.</p>' : buit) +
-        (U.length ? '<details class="ap-ddav ap-rgl"><summary><span>Dates corregides (' + U.length + ')</span></summary>' + U.map(function (x) { return fila(x.i, x.t, 'Ara ' + dataLlarga(x.y) + ' · abans ' + dataLlarga(x.f), 'Desfés'); }).join('') + '</details>' : '') +
+        (U.length ? '<details class="ap-ddav ap-rgl"><summary><span>Dates corregides (' + U.length + ')</span></summary>' + U.map(function (x) { return fila(x.i, x.t, x.h ? dataLlarga(x.y) + ' · ara 8:00–13:00 · abans tot el dia' : 'Ara ' + dataLlarga(x.y) + ' · abans ' + dataLlarga(x.f), 'Desfés'); }).join('') + '</details>' : '') +
         (H.length ? '<details class="ap-ddav ap-rgl"><summary><span>Elements amagats (' + H.length + ')</span></summary>' + H.map(function (x) { return fila(x.i, x.t, [x.y ? dataLlarga(x.y) : '', 'Repetit de «' + x.w + '»', x.a ? 'Amagat automàticament' : ''].filter(Boolean).join(' · '), 'Restaura'); }).join('') + '</details>' : '');
       if (navigator.onLine === false) xarxa();
     };
@@ -2749,7 +2755,7 @@ function appClient() {
         var k = b.closest('[data-rgk]').dataset.rgk, x = V.l.filter(function (z) { return z.k === k; })[0], op = ok && ok.dataset.rgok !== '' ? [+ok.dataset.rgok] : [], treu = function () { V.l = V.l.filter(function (z) { return z.k !== k; }); if (V.n) V.n = Math.max(V.l.length, V.n - 1); desaV(); pinta(s); };
         if (no1) { tuRun('agendaRev', ['no', k], function () { treu(); toast('Es manté com és ara'); }, ko); return; }
         tuRun('agendaRev', ['ok', k].concat(op), function (o) { treu(); var torna = o && (o.u || o.i);
-          (window.apToast || toast)(x.r === 'd' ? 'Data corregida' : x.r === 'x' ? 'Data desada' : 'Element amagat a l\'app', torna ? 'DESFÉS' : '', torna ? function () { tuRun(o.u ? 'amaga' : 'agendaRev', o.u ? [o.u, false] : ['des', o.i], function () { toast('Canvi desfet'); recarrega(); }, function (er) { toast(err(er)); }); } : null); recarrega(); }, ko);
+          (window.apToast || toast)(x.h8 ? 'Tot el dia → 8:00–13:00' : x.r === 'd' ? 'Data corregida' : x.r === 'x' ? 'Data desada' : 'Element amagat a l\'app', torna ? 'DESFÉS' : '', torna ? function () { tuRun(o.u ? 'amaga' : 'agendaRev', o.u ? [o.u, false] : ['des', o.i], function () { toast('Canvi desfet'); recarrega(); }, function (er) { toast(err(er)); }); } : null); recarrega(); }, ko);
       });
     };
     // Dins de les pantalles de Perfil, una pantalla més; si no n'hi ha cap d'oberta (o l'app encara no en té), un full
@@ -3231,7 +3237,7 @@ function appClient() {
     var bb = e.target.closest('[data-bib]'); if (bb) { fullBib(bb.dataset.bib); return; }
     var dn = e.target.closest('[data-drn]'); if (dn) { vesNotes(dn.dataset.drn); return; }
     if (e.target.closest('[data-prev]')) { fullRev(); return; }
-    if (e.target.closest('[data-nomsob]')) { fullNoms(); return; }
+    var nmo = e.target.closest('[data-nomsob]'); if (nmo) { if (nmo.closest('.ap-sh')) tancaIDespres(fullNoms); else fullNoms(); return; }
     if (e.target.closest('[data-pfe]')) { obrePg('dades'); return; }
     var ft = e.target.closest('[data-festasca]'); if (ft) { ft.disabled = true; tuRun('fesTasca', [ft.dataset.festasca], function () { vib(); if (ft.closest('.ap-sh')) tancaFull(); toast('Tasca creada'); if (window.apRecarrega) setTimeout(window.apRecarrega, 500); }, function (er) { ft.disabled = false; var m = String(er && (er.message || er) || ''); toast(/acció/.test(m) ? 'Actualitza l\'script' : (m || 'No s\'ha pogut completar').slice(0, 90)); }); return; }
     if (e.target.closest('[data-comed]')) { fullCom(); return; }
@@ -3418,7 +3424,7 @@ function appClient() {
   // 5.0: marques d'un dia, una per tipus (el festiu es diu amb el número en verd)
   function marques(l, nom) { var t = l.map(function (x) { return x.ty === 'pv' || x.ty === 'en' || x.ty === 'tk' ? x.ty : x.ty === 'fe' || x.ty === 'al' ? '' : x.det && x.det.est ? '' : 'cl'; }); return (nom || ['pv', 'en', 'cl', 'tk']).filter(function (k) { return t.indexOf(k) >= 0; }).map(function (k) { return '<em class="ap-mk k' + k + '"></em>'; }).join(''); }
   // 5.0: la setmana, de dilluns a divendres i només les hores amb classe. Dins de cada classe, la sigla i el tipus
-  function tipC(x) { var t = String(x.t || ''), p = t.split(' · ').slice(1).join(' · '), m; if (x.ty === 'pv') return /recuperaci/i.test(t) ? 'Recup.' : 'Prova'; if (x.ty === 'st') return 'Estudi'; if (/gran grup/i.test(t)) return 'GG'; m = t.match(/\b(?:seminaris?|sem\.?|grup|pr[àa]cti(?:ca|ques)|sessi[óo])\s+([A-Z]\d?|\d[A-Z]?)(?![a-zà-ÿ])/i); return m ? m[1].toUpperCase() : p; }
+  function tipC(x) { var t = nomLlarg(x.t || ''), p = t.split(' · ').slice(1).join(' · '), m; if (x.ty === 'pv') return /recuperaci/i.test(t) ? 'Recup.' : 'Prova'; if (x.ty === 'st') return 'Estudi'; if (/gran grup/i.test(t)) return 'GG'; m = t.match(/\b(?:seminaris?|sem\.?|grup|pr[àa]cti(?:ca|ques)|sessi[óo])\s+([A-Z]\d?|\d[A-Z]?)(?![a-zà-ÿ])/i); return m ? m[1].toUpperCase() : p; }
   var colsG = evs => { const col = []; evs.slice().sort((p, q) => p.ini - q.ini).forEach(e => { let c = 0; while (col.some(o => o.c === c && o.e.fi > e.ini && o.e.ini < e.fi)) c++; col.push({ e: e, c: c }); });
     const grup = o => { const g = [o]; let mes = true; while (mes) { mes = false; col.forEach(p => { if (g.indexOf(p) < 0 && g.some(q => q.e.fi > p.e.ini && q.e.ini < p.e.fi)) { g.push(p); mes = true; } }); } return g; };
     col.forEach(o => { o.n = Math.max.apply(null, grup(o).map(p => p.c)) + 1; }); return col; };
@@ -3593,7 +3599,7 @@ function appClient() {
 
 </script>
 <script>
-var APP_VER = '5.2', APP_NOTA = 'Les proves entregades o descartades ja no compten enlloc'; window.APP_VER = APP_VER; window.APP_NOTA = APP_NOTA;
+var APP_VER = '5.3', APP_NOTA = 'El que canvies a l\'app es veu al Google Calendar i a Tasks'; window.APP_VER = APP_VER; window.APP_NOTA = APP_NOTA;
 var L = {get:function(k){try{return localStorage.getItem(k)}catch(e){return null}}, set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
 var URLA = L.get('uab_url'), CLAU = L.get('uab_k');
 function post(body, ms){
@@ -3666,6 +3672,8 @@ function pegat(f, a, res) { // actualitza la còpia guardada: el que és fet des
     if (f === 'editaTasca' && a[1]) j.tasques.forEach(function (t) { if (t.id !== id) return; var o = a[1]; if (o.due !== undefined) { t.due = esD(o.due) ? o.due : ''; t.dies = difD(t.due); } if (o.titol != null && String(o.titol).trim()) { t.titol = t.nom = String(o.titol).trim().slice(0, 200); t.s = sgD(t.titol) || (t.titol.indexOf(' · ') > 0 ? t.s : ''); } if (o.notes !== undefined) t.notes = String(o.notes); if (o.star !== undefined) t.star = !!o.star;
       if (o.due !== undefined && t.esp) { if (t.due > j.avui) t.esp.y = t.due; else delete t.esp; }
       if (o.rep !== undefined && res && typeof res === 'object') { if (res.rep) t.rep = res.rep; else delete t.rep; } });
+    // Entrega pròpia: amb l'script 5.3, la data i el nom són els de l'entrega, també al Google Calendar
+    if (f === 'editaTasca' && a[1] && j.nomsN !== undefined) j.entregues.forEach(function (x) { if (x.tid !== id || !/^propia_/.test(x.uid || '')) return; var o = a[1], y = o.due; if (o.titol != null && String(o.titol).trim()) x.titol = String(o.titol).trim().slice(0, 200); if (esD(y)) { var m = String(x.quan || '').match(/\d{1,2}:\d{2}$/); x.ymd = y; x.quan = DIES_CURTS[(new Date(y + 'T12:00:00').getDay() + 6) % 7] + ' ' + (+y.slice(8)) + (m ? ' ' + m[0] : ''); } });
     if (f === 'espera') j.tasques.forEach(function (t) { if (t.id !== id) return; if (esD(a[1])) { t.esp = { y: a[1], m: String(a[2] || '') }; t.due = a[1]; } else { delete t.esp; t.due = a[3] == null ? j.avui : esD(a[3]) ? a[3] : ''; } t.dies = difD(t.due); });
     if (f === 'afegeixTasques' && res && res.res) res.res.forEach(function (x, i) { var y = (a[0][i] || {}).d; if (x && x.id && !j.tasques.some(function (t) { return t.id === x.id; })) j.tasques.push({ id: x.id, titol: x.titol, nom: x.titol, s: sgD(x.titol), due: esD(y) ? y : '', dies: difD(y), notes: a[0][i].h ? 'Hora: ' + a[0][i].h : '', star: false, parent: '' }); });
     if (f === '_seg' && !j.tasques.some(function (t) { return t.id === id.id; })) j.tasques.push({ id: id.id, titol: id.titol, nom: id.titol, s: sgD(id.titol), due: id.due, dies: difD(id.due), notes: String(id.notes || ''), star: !!id.star, parent: '', rep: id.rep });
@@ -4000,7 +4008,7 @@ function config(err) {
 }
 if (!URLA || !CLAU) config();
 else { var c = L.get('uab_d'), cj = null; try { cj = c ? JSON.parse(c) : null; } catch (e) {} if (cj && !pintable(cj)) { L.del('uab_d'); cj = null; c = null; } if (cj) { try { pinta(cj); } catch (e) {} } else { document.getElementById('st').textContent = appCss('automàtic') + barres('automàtic'); document.getElementById('app').innerHTML = '<div class="ap" style="padding:60px 12px">' + [1,2,3].map(function(){ return '<section class="ap-c" style="padding:14px 18px"><div class="ap-sk" style="width:70%"></div><div class="ap-sk"></div><div class="ap-sk" style="width:50%"></div></section>'; }).join('') + '</div>'; } carrega(); clauPendent(); }
-document.addEventListener('visibilitychange', function(){ if (!document.hidden) carrega(); });
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) { if (Date.now() - ultim > 8000) ultim = 0; carrega(); } });   // en tornar-hi (p. ex. de Google Tasks), sempre l'estat d'ara; si no ha canviat res, l'script respon de seguida
 window.addEventListener('pageshow', function () { carrega(); });
 setInterval(function () { if (!document.hidden) { try { var jd = JSON.parse(L.get('uab_d') || 'null'); if (jd && jd.avui && jd.avui !== avuiLocal()) carrega(); } catch (e) {} } }, 60000);   // mitjanit amb l'app oberta
 // Recàrrega: la icona de dalt i estirar avall comparteixen un sol estat («carregant»). La icona gira amb qualsevol càrrega; l'indicador rodó segueix el dit i, en deixar-lo anar, gira fins que arriben les dades
