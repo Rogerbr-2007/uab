@@ -25,6 +25,10 @@ body{margin:0;background:#fff}
 @keyframes ld{from{background-position:100% 0}to{background-position:-100% 0}}
 #espera.dia{background:#fff!important;backdrop-filter:none}@media (prefers-color-scheme:dark){#espera.dia{background:#000!important}}#espera{position:fixed;inset:0;z-index:60;background:rgba(255,255,255,.72);backdrop-filter:blur(2px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:15px Figtree,Roboto,system-ui,sans-serif;color:#1f1f1f}#espera small{color:#5f6368}#espera button{margin-top:10px;border:1px solid #dadce0;background:#fff;color:#0b7a4b;border-radius:999px;padding:9px 18px;font:600 14px Figtree,Roboto,sans-serif}#espera .sp{width:52px;height:52px;animation:bob 1.1s ease-in-out infinite;transform-origin:50% 80%}@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-8px) rotate(-10deg)}60%{transform:translateY(-2px) rotate(6deg)}}@media (prefers-reduced-motion:reduce){#espera .sp{animation:none}}@keyframes spn{to{transform:rotate(360deg)}}@media (prefers-color-scheme:dark){#espera{background:rgba(0,0,0,.7);color:#e3e3e3}#espera button{background:#141414;border-color:#262626;color:#7fd6a5}}
 .ptr{position:fixed;top:0;left:50%;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);display:grid;place-items:center;color:#0b7a4b;z-index:40;transform:translateY(-56px);opacity:0;pointer-events:none}.ptr svg{display:block}.ptr.solt{transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s}.ptr.gir svg{animation:spn .9s linear infinite}@media (prefers-reduced-motion:reduce){.ptr.solt{transition:none}.ptr.gir svg{animation:none}}
+.prg{position:fixed;top:env(safe-area-inset-top);left:0;right:0;height:3px;z-index:70;pointer-events:none;overflow:hidden;background:rgba(31,157,104,.25)}.prg i{position:absolute;top:0;bottom:0;left:0;width:40%;background:#1f9d68;animation:prg 1.1s ease-in-out infinite}@keyframes prg{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.prgt{position:fixed;top:calc(6px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:70;pointer-events:none;width:max-content;max-width:94%;box-sizing:border-box;font:12px Figtree,Roboto,system-ui,sans-serif;color:#fff;background:#20302a;border-radius:10px;padding:4px 10px}.prgt:empty{display:none}body:has(.ap-toast) .prgt{top:calc(74px + env(safe-area-inset-top))}
+.ap-fent::after{content:"";display:inline-block;flex:none;width:12px;height:12px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;animation:spn .8s linear infinite}
+@media (prefers-reduced-motion:reduce){.prg i{animation:none;width:100%}.ap-fent::after{animation:none}}
 </style>
 </head><body>
 <div id="app"></div>
@@ -305,6 +309,7 @@ function tauler(d, o) {
 // Altres sigles de les mateixes assignatures (al full «Grups» i al calendari de classes). Només valen si l'assignatura hi és i cap altra no es diu així
 const SIG_ALT = { DSAAP: 'DSAPP', AFE: 'AiF', OG: 'OiG' };
 function sgClau(x) { return String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function asClau(x) { const k = sgClau(x); return Object.prototype.hasOwnProperty.call(SIG_ALT, k) ? sgClau(SIG_ALT[k]) : k; }   // la mateixa per a totes les sigles d'una assignatura
 function sgPla(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
 // as: [{ sigla, nom }] · s: la sigla guardada, si n'hi ha · t: el títol. Torna la sigla tal com s'escriu a «as», o '' si no és segur
 // El tipus pot anar davant o darrere: «OiG · Prova», «PROVA - OG», «DSAPP - GG - 33»
@@ -457,7 +462,7 @@ const APP_CSS = '.ap{--bg:#ffffff;--card:#f1f4f2;--ink:#1f1f1f;--mut:#5f6368;--l
 
 // Fosc automàtic: segueix el mòbil
 const APP_DK = '--bg:#000;--card:#141414;--ink:#e3e3e3;--mut:#9aa0a6;--line:#262626;--acc:#7fd6a5;--acc2:#1d4d36;--on2:#c8ecd6;--red:#f28b82;--redb:#3c1f1e;--hero:#0f3d27;--nav:#0d0d0d';
-function appCss(fosc) { return APP_CSS + APP_CSS41 + APP_CSS_UNI + APP_CSS_DIA + APP_CSS_FONS + APP_CSS_INT + APP_CSS_INI + APP_CSS_ASG + APP_CSS_REP + APP_CSS_REP2 + APP_CSS_CAR + APP_CSS_NOT + APP_CSS_AVI + APP_CSS46A + APP_CSS46S + APP_CSS46C + APP_CSS47V + APP_CSS_FIT + APP_CSS_RAG + APP_CSS_50 + APP_CSS_5A + APP_CSS_5B + APP_CSS_5C + APP_CSS_51A + APP_CSS_54 + APP_CSS_51B + APP_CSS_51C + (fosc === 'automàtic' ? '@media (prefers-color-scheme: dark){.ap{--cs:dark;' + APP_DK + ';' + APP_DK46A + '}.ap .ap-eb.pl,.ap .ap-ds button.on,.ap .ap-ds button.on b{color:#0b2e1f}.ap .ap-bn{background:#3a3000;color:#fdd663}}' : ''); }
+function appCss(fosc) { return APP_CSS + APP_CSS41 + APP_CSS_UNI + APP_CSS_DIA + APP_CSS_FONS + APP_CSS_INT + APP_CSS_INI + APP_CSS_ASG + APP_CSS_REP + APP_CSS_REP2 + APP_CSS_CAR + APP_CSS_NOT + APP_CSS_AVI + APP_CSS46A + APP_CSS46S + APP_CSS46C + APP_CSS47V + APP_CSS_FIT + APP_CSS_RAG + APP_CSS_50 + APP_CSS_5A + APP_CSS_5B + APP_CSS_5C + APP_CSS_51A + APP_CSS_54 + APP_CSS_51B + APP_CSS_51C + APP_CSS_56 + (fosc === 'automàtic' ? '@media (prefers-color-scheme: dark){.ap{--cs:dark;' + APP_DK + ';' + APP_DK46A + '}.ap .ap-eb.pl,.ap .ap-ds button.on,.ap .ap-ds button.on b{color:#0b2e1f}.ap .ap-bn{background:#3a3000;color:#fdd663}}' : ''); }
 function appClasse(fosc, mida) { return 'ap' + (fosc === 'sí' ? ' ap-dk' : '') + (mida && mida !== 'normal' ? ' fs-' + mida : ''); }
 const CAP_SVG = '<svg viewBox="0 0 24 24"><path fill="#111" d="M12 4L1.5 9 12 14l8.5-4v5.5h1.5V9zM6 12.6v3.2c0 1.2 2.7 2.7 6 2.7s6-1.5 6-2.7v-3.2l-6 2.9z"/></svg>';
 // Icones de Google (Material Symbols, Apache 2.0): [línia, plena]
@@ -1725,6 +1730,55 @@ dema: (gran && gran.dema) || (vacH && tornaD) ? '' : dema1,
 }
 
 // ---------- Comportament (al mòbil) ----------
+const APP_CSS_56 = '.ap .ap-segur,.ap .ap-segur b,.ap .ap-segur .x b{color:var(--red)}.ap button.ap-segur{white-space:normal}.ap .ap-ddpe{color:var(--cbt)}.ap .ap-toast small{display:block;font-size:12.5px;opacity:.9}';
+// ---- 5.6: les taules i les opcions del full, també guardades en aquest aparell (uab_td): Ajustos obre amb el que hi havia i per darrere es torna a llegir
+var TD = (function () { try { var o = JSON.parse(localStorage.getItem('uab_td') || 'null'); if (!o || !o.t || !o.cfg) return null; Object.keys(o.t).forEach(function (n) { o.t[n].forEach(function (x) { delete x.des; }); }); return o; } catch (e) { return null; } })(), TD_T = 0, TD_R = null, TD_F = 0, TD_B = 0;
+function tdDesa() { try { if (TD && TD.t) localStorage.setItem('uab_td', JSON.stringify(TD)); else localStorage.removeItem('uab_td'); } catch (e) { try { localStorage.removeItem('uab_td'); } catch (x) {} } }
+function tdPosa(r) { TD = r; TD_T = Date.now(); tdDesa(); }
+function tdOblida() { TD = null; TD_T = 0; tdDesa(); }
+// Una sola petició a la vegada: qui la demana mentre n'hi ha una en marxa n'espera la resposta
+function tdDemana(ok, ko, calla) {
+  if (TD_R) { TD_R.push([ok, ko]); return; }
+  TD_R = [[ok, ko]]; var a = [], fi = function (i, x) { var l = TD_R || []; TD_R = null; l.forEach(function (y) { if (y[i]) y[i](x); }); if (TD_F) { TD_F = 0; tdFresc(true); } }; if (calla) a.calla = 1;
+  tuRun('taules', a, function (r) { fi(0, r); }, function (e) { fi(1, e); });
+}
+// Torna a llegir les taules en silenci si la còpia és vella. No trepitja mai el que s'està escrivint o desant
+function tdFresc(forca) {
+  if (!forca && TD && TD_T && Date.now() - TD_T < 45000) return; if (navigator.onLine === false || !window.__apC) return; if (TD_R) { if (forca) TD_F = 1; return; }
+  var t0 = Date.now();
+  tdDemana(function (r) { if (!r || !r.t || !r.cfg) return; if (window.__apC.tdOcupat(t0)) { TD_T = 0; return; } var ab = TD ? JSON.stringify(TD) : ''; tdPosa(r); if (JSON.stringify(r) !== ab) window.__apC.pagTaules(); }, null, 1);
+}
+window.apTdPend = function () { if (TD && TD.t && Object.keys(TD.t).some(function (n) { return TD.t[n].some(function (x) { return x.pend; }); })) tdFresc(true); };
+// ---- Mutacions de les taules, d'una en una: esborrar o afegir una fila mou les altres del full
+// op: { nom, f: fila (o un número provisional, negatiu o «q…», si encara és nova), v: el que hi ha al full, n: el valor nou (sense n, s'esborra), ok(res, sense connexió), ko(error) }
+var MTF = { q: [], h: [], viu: 0, id: {}, d: {}, n: Date.now(), nova: 0, rec: 0 };
+function mtId() { return -(++MTF.n); }
+function mtFila(op) {
+  var k = op.nom + '|'; if (MTF.id[k + op.f]) op.f = MTF.id[k + op.f]; op.v = MTF.d[k + JSON.stringify(op.v)] || op.v || [];
+  op.ant = MTF.h.filter(function (x) { return x.nom === op.nom && x.f === op.f; }).pop(); MTF.h.push(op); MTF.q.push(op); mtSeg(); return op;
+}
+function mtSeg() {
+  if (MTF.viu) return; var op = MTF.q.shift(); if (op) { mtFes(op); return; }
+  if (MTF.nova) { MTF.nova = 0; tdFresc(true); } if (MTF.rec) { MTF.rec = 0; setTimeout(function () { if (window.apRecarrega) window.apRecarrega('fons2'); }, 1200); }
+}
+function mtFes(op) {
+  var fet = 0, fi = function () { if (fet) return; fet = 1; MTF.h = MTF.h.filter(function (x) { return x !== op; }); MTF.viu--; mtSeg(); }, nova = !(op.f > 0), k = op.nom + '|'; MTF.viu++; op.viu = 1;
+  if (op.mort || (op.si && !op.si()) || (nova && !op.n)) { op.fet = 1; if (op.no) op.no(); fi(); return; }
+  tuRun(op.n ? 'desaFila' : 'esborraFila', op.n ? [op.nom, nova ? 0 : op.f, nova ? [] : op.v, op.n] : [op.nom, op.f, op.v], function (res) {
+    var cua = res === true || !res, f0 = op.f, v = op.n && !cua && res.v ? res.v : op.n; op.fet = 1; MTF.rec = 1; window.apPerfilNou = Date.now();
+    if (op.n) { if (nova && !cua && res.f) { op.f = res.f; MTF.id[k + f0] = res.f; } if (JSON.stringify(v) !== JSON.stringify(op.n)) MTF.d[k + JSON.stringify(op.n)] = v; MTF.h.forEach(function (x) { if (x.ant === op) { x.f = op.f; x.v = v; } }); if (nova && !cua) MTF.nova = 1; }
+    else { mtTreu(op.nom, f0); if (!cua) MTF.nova = 1; }
+    try { if (op.ok) op.ok(res, op.n ? cua : false); } finally { fi(); }
+  }, function (e) { op.fet = -1; if (nova || /ha canviat|ja no existeix/.test(String(e))) MTF.nova = 1; if (nova) MTF.h.forEach(function (x) { if (x.ant === op) { x.f = 0; x.v = []; } }); try { if (op.ko) op.ko(e); } finally { fi(); } });
+}
+// La fila f ja no és al full: les de sota pugen
+function mtTreu(nom, f) {
+  var puja = function (x) { if (x.f > f) x.f--; }; MTF.h.forEach(function (x) { if (x.nom === nom) puja(x); });
+  if (TD && TD.t && TD.t[nom]) { TD.t[nom] = TD.t[nom].filter(function (x) { return x.f !== f; }); TD.t[nom].forEach(puja); tdDesa(); }
+  if (nom === 'Avaluació' && window.__apC) window.__apC.avCanvia(function (av) { return av.filter(function (x) { return x.f !== f; }).map(function (x) { return x.f > f ? { f: x.f - 1, v: x.v } : x; }); });
+}
+// L'app se'n va: el que esperava torn surt ara (tret del que depèn d'una fila que encara no té número)
+document.addEventListener('visibilitychange', function () { if (!document.hidden || !MTF.q.length) return; var l = MTF.q; MTF.q = []; l.forEach(function (op) { if (op.ant && !op.ant.fet) MTF.q.push(op); else mtFes(op); }); });
 function appClient() {
   var R = document.querySelector('.ap'); if (!R || R.dataset.ok) return; R.dataset.ok = '1';
   // Cada repintat treu els escoltadors i temporitzadors de l'anterior (si no, s'acumulen)
@@ -1744,8 +1798,10 @@ function appClient() {
   var vib = function (p) { try { navigator.vibrate && navigator.vibrate(p || 18); } catch (e) {} };
   var cur = function () { var p = $('[data-pn].on'); return p ? p.dataset.pn : 'inici'; };
   var hist = !!(window.history && history.pushState);
+  // Els camps que es desen en sortir-ne (notes, vacances, carpetes…) s'han de deixar abans de treure'ls
+  function foraCamp() { var a = document.activeElement; if (a && R.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox') a.blur(); }
   function tab(n, noHist) {
-    var a = ORD.indexOf(cur()), b = ORD.indexOf(n);
+    foraCamp(); var a = ORD.indexOf(cur()), b = ORD.indexOf(n);
     $$('[data-pn]').forEach(function (p) { var on = p.dataset.pn === n; p.classList.toggle('on', on); p.classList.remove('in-r', 'in-l'); if (on && a !== b) { void p.offsetWidth; p.classList.add(b > a ? 'in-r' : 'in-l'); } });
     $$('[data-tab]').forEach(function (x) { x.classList.toggle('on', x.dataset.tab === n); });
     var sc = S.sc || {}; sc[cur()] = window.scrollY; S.sc = sc; $('[data-tt]').textContent = TT[n]; if (n === 'uni' && typeof uniInici === 'function') uniInici(); window.scrollTo(0, 0); desa('tab', n); var sy0 = (S.sc || {})[n]; if (sy0) setTimeout(function () { window.scrollTo(0, sy0); }, 30);
@@ -1760,7 +1816,27 @@ function appClient() {
   function posaCache(fn) { try { var j = JSON.parse(localStorage.getItem('uab_d') || 'null'); if (!j) return; fn(j); localStorage.setItem('uab_d', JSON.stringify(j)); } catch (e) {} }
   // Una acció d'abans d'un repintat ha tocat una pantalla que ja no hi és: es torna a pintar des de la còpia guardada
   function ambRepinta(fn) { return function () { fn(); if (window.apRepinta) window.apRepinta(); }; }
-  function toast(t, accio, fn) { if (window.__apR !== R) { window.apToast(t, accio, fn && ambRepinta(fn)); return; } var o = $('.ap-toast'); if (o) o.remove(); clearTimeout(tT); var d = document.createElement('div'); d.className = 'ap-toast'; d.innerHTML = '<span>' + esc(t) + '</span>' + (accio ? '<button type="button">' + esc(accio) + '</button>' : ''); R.appendChild(d); if (accio) d.querySelector('button').onclick = function () { d.remove(); window.__apToast = null; fn(); }; tT = setTimeout(function () { d.remove(); }, accio ? 5000 : 2600); window.__apToast = { t: t, a: accio || '', fn: fn, f: Date.now() + (accio ? 5000 : 2600) }; }
+  // MOT: el que diria un botó premut sol en sortir d'un full. «Torna-hi» dura més i, si un altre avís el tapa, torna a sortir
+  var MOT = null;
+  function toast(t, accio, fn) { if (MOT) { MOT.push([t, accio, fn]); return; } if (window.__apR !== R) { window.apToast(t, accio, fn && ambRepinta(fn)); return; }
+    var aT = window.__apToast; if (accio !== 'Torna-hi' && aT && aT.a === 'Torna-hi' && aT.f > Date.now()) window.__apTorna = aT; var ms = !accio ? 2600 : accio === 'Torna-hi' ? 20000 : 5000, dura = window.__apDura; window.__apDura = '';
+    var o = $('.ap-toast'); if (o) o.remove(); clearTimeout(tT); var d = document.createElement('div'); d.className = 'ap-toast'; d.innerHTML = '<span>' + esc(t) + (dura ? '<small>' + esc(dura) + '</small>' : '') + '</span>' + (accio ? '<button type="button">' + esc(accio) + '</button>' : ''); R.appendChild(d);
+    var seg = function () { var x = window.__apTorna; window.__apTorna = null; if (x && !$('.ap-toast')) toast(x.t, x.a, x.fn); };
+    if (accio) d.querySelector('button').onclick = function () { d.remove(); window.__apToast = null; fn(); seg(); }; tT = setTimeout(function () { d.remove(); seg(); }, ms); window.__apToast = { t: t, a: accio || '', fn: fn, f: Date.now() + ms }; }
+  // Per què no s'ha pogut fer, en minúscula per anar darrere de dos punts
+  function perQue(e) { var m = String(e && (e.message || e) || ''); m = /acció|incomplet|no permesa/i.test(m) ? 'actualitza l\'script' : m.replace(/\.$/, '').slice(0, 90) || (navigator.onLine === false ? 'sense connexió' : 'Google no ha respost'); return /^(Google|UAB)/.test(m) ? m : m.charAt(0).toLowerCase() + m.slice(1); }
+  function recFons(ms) { setTimeout(function () { if (window.apRecarrega) window.apRecarrega('fons2'); }, ms || 800); }
+  // Ja es dona per fet: s'envia per darrere. Si falla, es diu i es pot tornar a enviar amb les mateixes dades
+  function perDarrere(f, a, txt, o) { o = o || {}; if (txt) toast(txt); tuRun(f, a, function (r) { vib(); if (o.ok) o.ok(r); recFons(600); }, function (er) { if (o.ko) o.ko(er); window.apToast((o.no || 'No s\'ha desat') + ': ' + perQue(er), 'Torna-hi', function () { if (o.torna) o.torna(); perDarrere(f, a, txt, o); }); }); }
+  function senseX() { if (navigator.onLine !== false) return false; toast('Sense connexió'); return true; }
+  // Esborrar el que costaria de refer demana un segon toc. Després d'un sí, el mateix tipus no ho torna a demanar durant 5 minuts (una sèrie sencera, sempre)
+  function segur(b, tipus, fn) {
+    var P = window.__apSegur = window.__apSegur || {}, x = b.querySelector('.x b') || b, va = function () { fn(); window.__apDura = ''; };
+    if (tipus !== 'serie' && P[tipus] > Date.now()) { va(); return; }
+    var desfa = function () { clearTimeout(b.__sg.t); x.innerHTML = b.__sg.h; b.classList.remove('ap-segur'); b.style.minWidth = b.__sg.w; b.removeAttribute('aria-live'); b.__sg = null; };
+    if (b.__sg) { if (Date.now() - b.__sg.q < 250) return; desfa(); if (tipus !== 'serie') { P[tipus] = Date.now() + 3e5; if (!P.dit) { P.dit = 1; window.__apDura = 'Durant 5 minuts no es tornarà a demanar'; } } va(); return; }
+    b.__sg = { h: x.innerHTML, w: b.style.minWidth, q: Date.now() }; b.style.minWidth = b.offsetWidth + 'px'; b.setAttribute('aria-live', 'polite'); b.classList.add('ap-segur'); x.textContent = 'Segur? Toca per esborrar'; b.__sg.t = setTimeout(function () { if (b.__sg) desfa(); }, 5000);
+  }
   function queden() { return $$('[data-pn=inici] .ap-t input:not(:checked)').length; }
   // El que l'script ha de respondre en el moment (no va a la cua) queda apagat mentre no hi ha connexió
   var XN = '[data-nota],[data-mou],[data-festasca],[data-nofeina],[data-tanca],[data-reobre],[data-cnobre],[data-cndesfes],[data-novaent],[data-addinf],[data-op],[data-nmok],[data-nmdes]';
@@ -1770,9 +1846,19 @@ function appClient() {
   // ---- Fulls (sheets)
   function obreFull(html, onMount) {
     var ja = !!$('.ap-sh:not(.out):not(.ap-pag)') && hist && history.state && history.state.ap === 'full'; tancaFull(true); $$('.ap-sh.out,.ap-shb').forEach(function (x) { x.remove(); }); var b = document.createElement('div'); b.className = 'ap-shb'; if (mqD.matches) { b.setAttribute('role', 'button'); b.tabIndex = 0; b.setAttribute('aria-label', 'Tanca'); b.title = 'Tanca'; b.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tancaFull(); } }; } var s = document.createElement('div'); s.className = 'ap-sh'; s.innerHTML = '<div class="gr"></div>' + html;
-    b.onclick = function () { tancaFull(); }; R.appendChild(b); R.appendChild(s); if (hist && !(ja && mqD.matches)) try { history.pushState({ ap: 'full' }, ''); } catch (e) {} if (onMount) onMount(s); if (navigator.onLine === false) xarxa(); return s;
+    b.onclick = function () { tancaFull(); }; R.appendChild(b); R.appendChild(s); if (hist && !(ja && mqD.matches)) try { history.pushState({ ap: 'full' }, ''); } catch (e) {} if (onMount) onMount(s); ['input', 'change'].forEach(function (v) { s.addEventListener(v, function () { s.__brut = 1; s.__fora = 0; }); }); if (navigator.onLine === false) xarxa(); return s;
   }
-  function tancaFull(silenci) { var a = $('.ap-sh:not(.out):not(.ap-pag)'); if (!a && !silenci && $('.ap-pag')) { pagEnrere(); return; } if (a && a.__surt) { var fs = a.__surt; a.__surt = null; try { fs(); } catch (e) {} } var b = $('.ap-shb:not(.out)'); $$('.ap-sh.out,.ap-shb.out').forEach(function (x) { x.remove(); }); var rm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches; [a, b].forEach(function (x) { if (!x) return; if (silenci || rm) { x.remove(); return; } x.classList.add('out'); x.style.pointerEvents = 'none'; setTimeout(function () { x.remove(); }, 190); }); if (window.apPendPinta && window.apRepinta) setTimeout(function () { if (window.apPendPinta && !$('.ap-sh:not(.out)')) window.apRepinta(); }, 260); if (a && !silenci && hist && history.state && history.state.ap === 'full') try { ignPop = true; history.back(); } catch (e) {} }
+  // En sortir d'un full amb canvis, es prem sol el botó de desar ([data-auto]). Torna false si no es pot desar: el primer cop el full es queda obert i es diu per què
+  function fullAuto(s) {
+    var b = s.__brut && !s.__fora && s.querySelector('[data-auto]'); if (!b || b.disabled) return true;
+    MOT = []; s.__auto = 1; try { b.click(); } catch (e) {} var m = MOT; MOT = null; s.__auto = 0;
+    if (!s.__brut) { m.forEach(function (x) { toast(x[0], x[1], x[2]); }); return true; }
+    s.__fora = 1; toast('No s\'ha desat: ' + perQue(m[0] && m[0][0] || 'revisa els valors') + '. Torna a sortir per descartar-ho'); return false;
+  }
+  // El full s'ha enviat: es tanca (si no és que ja s'està tancant) i després es fa fn
+  function fullFet(s, fn) { s.__brut = 0; if (s.__auto) { if (fn) setTimeout(fn, 260); } else if (fn) tancaIDespres(fn); else tancaFull(); }
+
+  function tancaFull(silenci) { var a = $('.ap-sh:not(.out):not(.ap-pag)'); if (a && !silenci && !a.__auto && !fullAuto(a)) return; if (!a && !silenci && $('.ap-pag')) { pagEnrere(); return; } if (a && a.__surt) { var fs = a.__surt; a.__surt = null; try { fs(); } catch (e) {} } var b = $('.ap-shb:not(.out)'); $$('.ap-sh.out,.ap-shb.out').forEach(function (x) { x.remove(); }); var rm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches; [a, b].forEach(function (x) { if (!x) return; if (silenci || rm) { x.remove(); return; } x.classList.add('out'); x.style.pointerEvents = 'none'; setTimeout(function () { x.remove(); }, 190); }); if (window.apPendPinta && window.apRepinta) setTimeout(function () { if (window.apPendPinta && !$('.ap-sh:not(.out)')) window.apRepinta(); }, 260); if (a && !silenci && hist && history.state && history.state.ap === 'full') try { ignPop = true; history.back(); } catch (e) {} }
   var ignPop = false;
   // ---- Pantalles del Perfil: cada fila obre la seva, amb una sola entrada a l'historial (la fletxa i el gest enrere fan el mateix). En tornar, la mateixa posició i el mateix focus
   var PAGS = [], FLETXA_C = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4.500M11 5l-7 7 7 7"/></svg>';
@@ -1783,20 +1869,24 @@ function appClient() {
   function obrePag(titol, html, onMount) { $$('.ap-pag').forEach(function (x) { x.remove(); }); var s = document.createElement('div'); var pN = pagDalt(); s.className = 'ap-sh ap-pag' + (pN && (PGS[pN.id] || /^(l|f):(?!Professors)|^hist$/.test(pN.id)) ? ' ap-net' : ''); s.setAttribute('role', 'region'); s.setAttribute('aria-label', titol);
     s.innerHTML = '<header class="ap-ph"><button type="button" class="ap-ib" data-pagx aria-label="Enrere" title="Enrere">' + FLETXA_C + '</button><h3>' + esc(titol) + '</h3></header><div class="bd">' + html + '</div>'; R.appendChild(s); s.querySelector('[data-pagx]').onclick = pagEnrere; if (onMount) onMount(s); xarxa(); return s; }
   function pagEnrere() { if (hist && history.state && history.state.ap === 'pag') history.back(); else pagPop(); }
-  function pagPop() { var pS = PAGS.pop(); if (pS && pS.surt) pS.surt(); if (PAGS.length) { pagDalt().torna = 1; pagPinta(); return; } $$('.ap-pag').forEach(function (x) { x.remove(); }); var f = window.__apPagF; window.__apPagF = null; if (f && !f.isConnected && f.dataset.pg) f = $('[data-set]:not([hidden]) [data-pg="' + f.dataset.pg + '"]') || f; if (f && f.isConnected) try { f.focus({ preventScroll: true }); } catch (e) {} pfAvis(); if (window.apPendPinta && window.apRepinta && $('[data-set]').hidden) setTimeout(function () { if (window.apPendPinta) window.apRepinta(); }, 60); }
-  function pagTanca() { var n = PAGS.length; if (!n) return; PAGS.splice(0).forEach(function (x) { if (x.surt) x.surt(); }); $$('.ap-pag').forEach(function (x) { x.remove(); }); if (hist && history.state && history.state.ap === 'pag') try { ignPop = true; history.go(-n); } catch (e) {} }
+  function pagPop() { foraCamp(); var pS = PAGS.pop(); if (pS && pS.surt) pS.surt(); if (PAGS.length) { pagDalt().torna = 1; pagPinta(); return; } $$('.ap-pag').forEach(function (x) { x.remove(); }); var f = window.__apPagF; window.__apPagF = null; if (f && !f.isConnected && f.dataset.pg) f = $('[data-set]:not([hidden]) [data-pg="' + f.dataset.pg + '"]') || f; if (f && f.isConnected) try { f.focus({ preventScroll: true }); } catch (e) {} pfAvis(); if (window.apPendPinta && window.apRepinta && $('[data-set]').hidden) setTimeout(function () { if (window.apPendPinta) window.apRepinta(); }, 60); }
+  function pagTanca() { var n = PAGS.length; if (!n) return; foraCamp(); PAGS.splice(0).forEach(function (x) { if (x.surt) x.surt(); }); $$('.ap-pag').forEach(function (x) { x.remove(); }); if (hist && history.state && history.state.ap === 'pag') try { ignPop = true; history.go(-n); } catch (e) {} }
   // Han arribat dades noves amb una pantalla oberta: es refà, tret que s'hi estigui escrivint
   window.apPagRefes = function () { var p = pagDalt(), a = document.activeElement; if (p && !/^(f:|l:|hist|carp$)/.test(p.id) && !(a && a.closest && a.closest('.ap-pag') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox')) pagPinta(); };
   // Les que necessiten les opcions o les taules del full: les demana un cop i es torna a pintar
-  function pagTD(titol, id, forca) { if (TD && TD.t && !forca) return true;
+  function tdOcupat(t0) { var a = document.activeElement; return !!(MTF.viu || MTF.q.length || MUT.n || MUT.t >= t0 || Date.now() - TD_B < 1500 || cua().length || PAGS.some(function (p) { return /^f:/.test(p.id); }) || $('.ap-oi.drag') || (a && a.closest && a.closest('.ap-pag') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox')); }
+  function pagTaules() { var p = pagDalt(); if (p && $('.ap-pag') && /^(l:|(avisos|aspecte|inici|carp|cal|asg|traj|tasq)$)/.test(p.id) && !(/^l:/.test(p.id) && p.q)) pagPinta(); }
+  // Una fila ha canviat: la llista o els comptadors, si es veuen
+  function ddRefes(nom) { var p = pagDalt(), q = $('.ap-pag [data-ddq]'); if (p && $('.ap-pag') && (p.id === 'l:' + nom || /^(asg|cal)$/.test(p.id)) && !(q && q.value !== (p.q || ''))) pagPinta(); }
+  function pagTD(titol) { if (TD && TD.t) { tdFresc(); return true; }
     obrePag(titol, '<p class="ap-m" data-pagc>Carregant…</p>', function (s) { var ko = function (t) { var c = s.querySelector('[data-pagc]'); if (c) c.outerHTML = '<p class="ap-m">' + t + '</p><div class="ap-sb"><button type="button" class="ap-eb" data-pagt>Torna-ho a provar</button></div>'; var b = s.querySelector('[data-pagt]'); if (b) b.onclick = function () { pagPinta(true); }; };
-      tuRun('taules', [], function (r) { if (r && r.t) TD = r; if (!s.isConnected) return; if (r && r.t) pagPinta(true); else ko('Actualitza l\'script.'); }, function () { ko(navigator.onLine === false ? 'Sense connexió. Les opcions es llegeixen de l\'script.' : 'No s\'han pogut llegir les dades.'); }); }); return false; }
+      tdDemana(function (r) { if (r && r.t) tdPosa(r); if (!s.isConnected) return; if (r && r.t) pagPinta(true); else ko('Actualitza l\'script.'); }, function () { ko(navigator.onLine === false ? 'Sense connexió. Les opcions es llegeixen de l\'script.' : 'No s\'han pogut llegir les dades.'); }); }); return false; }
   function vistBox(ks) { return ((window.__apJ || {}).camp || []).filter(function (x) { return x && ks.indexOf(x.k) >= 0 && !(x.d && x.d === String(localStorage.getItem('uab_dv') || '').slice(0, 6)); }).map(function (x) { var q = function (t) { var d = new Date(t); return dLlarg(ymdD(d)) + ', ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); };
     return '<div class="ap-amg" data-vistb><p><b>' + esc(x.k === 'est' ? 'L\'script requereix una revisió' : x.k === 'clau' ? 'S\'ha generat una clau nova' : 'Accés des d\'un aparell nou') + '</b><br>' + esc(x.k === 'est' ? x.q : (x.n ? x.n + ' · ' : '') + q(x.t) + (x.k === 'clau' ? '. Els altres aparells han perdut l\'accés.' : '. Si no el reconeixes, tanca l\'accés als altres aparells.')) + '</p>' + (x.i ? '<div class="ap-sb"><button type="button" class="ap-eb" data-vist="' + esc(JSON.stringify([x.i])) + '">Vist</button></div>' : '') + '</div>'; }).join(''); }
   function filC(at, ic, nom, sub, why, dret, k) { return '<button type="button" class="ap-fil' + (why ? ' ap-off' : '') + '"' + at + (why ? offA(why) : '') + '>' + cer(k || 'man', ic) + '<span class="x"><b>' + esc(nom) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (dret || '') + '</button>'; }
   // Una fila neta de les pantalles del Perfil: el nom i, a la dreta, el valor
   function filV(at, nom, val) { return '<button type="button" class="ap-fil"' + at + '><span class="x"><b>' + esc(nom) + '</b></span>' + (val == null || val === '' ? '' : '<span class="n">' + esc(val) + '</span>') + '</button>'; }
-  function filsT(l) { return l.map(function (x) { return filV(' data-ddk="' + esc(x[0]) + '"', x[1], TD && TD.t ? (TD.t[x[0]] || []).filter(function (r) { return x[0] !== 'Enllaços' || !carpEs({ url: r.v[1] }); }).length : ''); }).join(''); }
+  function filsT(l) { return l.map(function (x) { return filV(' data-ddk="' + esc(x[0]) + '"', x[1], TD && TD.t ? asUna(x[0], TD.t[x[0]] || []).filter(function (r) { return x[0] !== 'Enllaços' || !carpEs({ url: r.v[1] }); }).length : ''); }).join(''); }
   window.apPfAvis = function () { pfAvis(); };
   var PGS = {
     curs: function () { obrePag('Calendari del curs', tpl('m:curs')); }, canvis: function () { obrePag('Canvis al Campus', tpl('m:canvis') + '<p class="ap-m">Les últimes 48 hores.</p>'); },
@@ -1988,17 +2078,19 @@ function appClient() {
         [prin === 1 ? fxR({ ic: 'edit', nom: 'Afegeix una anotació', at: ' data-nota' }) : '', fv ? fxR({ ic: fv.on ? 'person_off' : 'how_to_reg', nom: fv.on ? 'Esborra la falta' : 'Registra la falta', at: ' data-falta data-on="' + (fv.on ? 1 : 0) + '"', why: fv.why }) : '',
           fxCarpeta(as), o.s ? fxR({ ic: 'add_task', nom: 'Afegeix una tasca de ' + nomS, at: ' data-tt11' }) : '', fxR({ ic: 'content_copy', nom: 'Copia l\'aula', at: ' data-cpa', why: loc ? '' : 'Sense aula' }), fxCorreu(mails)], peu: (cau && cau.i ? '<div class="ap-amg" data-vistb><p><b>Canvi d\'aula</b><br>' + esc(cau.ara + (cau.abans ? ' (abans ' + cau.abans + ')' : '')) + '</p><div class="ap-sb"><button type="button" class="ap-eb" data-vist="' + esc(JSON.stringify([cau.i])) + '">Vist</button></div></div>' : '') + '<div data-xtra></div>' }), function (s) {
       fxLliga(s, { text: function () { return o.tt + ' — ' + o.d + ', ' + o.h + (loc ? ', ' + loc : ''); } });
-      var fb = s.querySelector('[data-falta]:not([data-why])'); if (fb) fb.onclick = function () { var on = fb.dataset.on !== '1'; fb.disabled = true; tuRun('falta', [o.id, o.y, o.s, o.tt, on, (function () { var m = String(o.h || '').match(/(\d{1,2}):(\d{2})\D+(\d{1,2}):(\d{2})/); return m ? Math.max(0, (+m[3] * 60 + +m[4] - +m[1] * 60 - +m[2]) / 60) : 2; })()], function () { vib(); fb.disabled = false; fb.dataset.on = on ? '1' : '0'; fb.querySelector('b').textContent = on ? 'Esborra la falta' : 'Registra la falta'; toast(on ? 'Falta registrada' : 'Falta esborrada'); if (window.apRecarrega) setTimeout(function () { window.apRecarrega(); }, 800); }, function (e) { fb.disabled = false; toast(String(e && (e.message || e) || 'No s\'ha pogut registrar').slice(0, 90)); }); };
+      var fb = s.querySelector('[data-falta]:not([data-why])'); if (fb) fb.onclick = function () { var on = fb.dataset.on !== '1', hrs = (function () { var m = String(o.h || '').match(/(\d{1,2}):(\d{2})\D+(\d{1,2}):(\d{2})/); return m ? Math.max(0, (+m[3] * 60 + +m[4] - +m[1] * 60 - +m[2]) / 60) : 2; })();
+        var veu = function (x) { if (fb.isConnected) { fb.dataset.on = x ? '1' : '0'; fb.querySelector('b').textContent = x ? 'Esborra la falta' : 'Registra la falta'; } }; veu(on); window.apPendPinta = 1;
+        faltaFes({ k: o.id + '|' + o.y, y: o.y, s: o.s, t: o.tt, h: hrs }, on, veu); };
       var c1 = s.querySelector('[data-cpa]:not([data-why])'); if (c1) c1.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(o.l) : Promise.reject()).then(function () { toast('Aula copiada'); }, function () { toast(o.l); }); };
       var t11 = s.querySelector('[data-tt11]'); if (t11) t11.onclick = function () { tancaIDespres(function () { novaTasca((sgN || o.s) + ' '); }); };
       var pe1 = s.querySelector('[data-pde]'); if (pe1) pe1.onclick = function () { fullEntrega(pdE); };
       var px1 = s.querySelector('[data-pdx]'); if (px1) px1.onclick = function () { fullProva(Object.assign({}, pdX, { sg: pdX.sg || sgN })); };
-      var nb = s.querySelector('[data-nota]'); if (nb) nb.onclick = function () { var x = s.querySelector('[data-xtra]'); x.innerHTML = '<textarea aria-label="Anotació de la classe" placeholder="Anotació de la classe"></textarea><div class="ap-fb"><small>Es desa al document «Notes de classe · ' + esc(o.s || 'UAB') + '»</small><button type="button" class="ap-eb pl">Desa</button></div>'; var ta = x.querySelector('textarea'); ta.focus();
-        x.querySelector('button').onclick = function () { var t = ta.value.trim(); if (!t) return; this.disabled = true; tuRun('notaClasse', [o.s, o.tt, t], function () { vib(); toast('Anotació desada'); tancaFull(); }, function () { toast('No s\'ha pogut desar'); }); }; };
+      var nb = s.querySelector('[data-nota]'); if (nb) nb.onclick = function () { var x = s.querySelector('[data-xtra]'); x.innerHTML = '<textarea aria-label="Anotació de la classe" placeholder="Anotació de la classe"></textarea><div class="ap-fb"><small>Es desa al document «Notes de classe · ' + esc(o.s || 'UAB') + '»</small><button type="button" class="ap-eb pl" data-auto>Desa</button></div>'; var ta = x.querySelector('textarea'); ta.focus();
+        x.querySelector('button').onclick = function () { var t = ta.value.trim(); if (!t) { s.__brut = 0; return; } if (senseX()) return; fullFet(s); perDarrere('notaClasse', [o.s, o.tt, t], 'Anotació desada'); }; };
       var pb = s.querySelector('[data-pomo]'); if (pb) pb.onclick = function () { tancaFull(); pomodoro(o.tt.replace(/^Estudi · /, '')); };
       var mb = s.querySelector('[data-mou]'); if (mb) mb.onclick = function () { var x = s.querySelector('[data-xtra]'), p = o.h.split('–');
         x.innerHTML = '<label class="lb">Nou dia i hora</label><div class="row"><input type="date" value="' + esc(o.y) + '"><input type="time" value="' + esc(('0' + p[0]).slice(-5)) + '"> fins <input type="time" value="' + esc(('0' + p[1]).slice(-5)) + '"><button type="button" class="ap-eb pl">Mou</button></div>';
-        x.querySelector('button').onclick = function () { var i = x.querySelectorAll('input'); this.disabled = true; tuRun('mouBloc', [o.id, i[0].value, i[1].value, i[2].value], function () { vib(); toast('Bloc mogut'); tancaFull(); }, function () { toast('No s\'ha pogut moure'); }); }; };
+        x.querySelector('button').onclick = function () { var i = x.querySelectorAll('input'); if (!i[0].value || !i[1].value || !i[2].value) { toast('Falten el dia o les hores'); return; } if (senseX()) return; fullFet(s); perDarrere('mouBloc', [o.id, i[0].value, i[1].value, i[2].value], 'Bloc mogut', { no: 'No s\'ha mogut' }); }; };
     });
   }
   // ---- Descartar una entrada del Campus. uid: la seva; bt: el botó que s'ha tocat. Si es desfà abans que l'script respongui, s'espera, perquè l'ordre no es capgiri
@@ -2032,14 +2124,14 @@ function appClient() {
         !amagaHi() && o.uid && !o.feta && !o.nf && !prop ? fxR({ ic: 'visibility_off', nom: 'Descarta la tasca', at: ' data-nofeina', sub: 'Es manté al calendari' }) : fxDescarta(o, w), fxEsborra(tk, sT, prop)],
       peu: amagaH(Object.assign({}, o, { w: w })) }), function (s) {
       fxLliga(s, { tk: tk, fixa: fx, text: function () { return o.t + ' — venç ' + o.q; } }); fxTn(s, o.tid, o.t);
-      if (tk) { espLliga(s, tk); fxEsbLliga(s, tk); s.querySelector('[data-fered]').onclick = function () { fullTasca(tk, 1); }; }
+      if (tk) { espLliga(s, tk); fxEsbLliga(s, tk, prop ? 'entrega' : 'tasca'); s.querySelector('[data-fered]').onclick = function () { fullTasca(tk, 1); }; }
       var hb = s.querySelector('[data-fxh]:not([data-why])'); if (hb) hb.onclick = function () { fxMostra(hb, s.querySelector('[data-fxhx]')); };
-      var nfb = s.querySelector('[data-nofeina]'); if (nfb) nfb.onclick = function () { nfb.disabled = true; tuRun('noFeina', [o.uid], function () { vib(); tancaFull(); toast('Tasca descartada. Es manté al calendari.'); if (window.apRecarrega) setTimeout(window.apRecarrega, 600); }, function (er) { nfb.disabled = false; toast(/acció/.test(String(er && (er.message || er))) ? 'Actualitza l\'script' : 'No s\'ha pogut completar'); }); }; });
+      var nfb = s.querySelector('[data-nofeina]'); if (nfb) nfb.onclick = function () { fullFet(s); perDarrere('noFeina', [o.uid], 'Tasca descartada. Es manté al calendari.', { no: 'No s\'ha descartat' }); }; });
   }
   function calViu() { return (window.__apJ || {}).nomsN !== undefined; }   // script 5.3: el que canvia aquí, canvia al Google Calendar
   function fxEsborra(t, why, prop) { return fxR({ ic: 'delete', nom: prop && calViu() ? 'Esborra l\'entrega' : 'Esborra la tasca', sub: prop && calViu() && t && t.id ? 'També del Google Calendar' : '', at: ' data-esb', why: t && t.id ? '' : why || 'Sense tasca associada' }) + '<div class="ap-fxe" data-esbx hidden><div class="ap-sb"><button type="button" class="ap-eb" data-es1>Només aquesta</button><button type="button" class="ap-eb" data-es2>Tota la sèrie</button></div></div>'; }
-  function fxEsbLliga(s, o) { var b = s.querySelector('[data-esb]:not([data-why])'), x = s.querySelector('[data-esbx]'); if (!b) return; var fora = function (m) { s.__surt = null; delete (window.__apEdP || {})[o.id]; edOblida(o.id); tancaFull(); esborra(o.id, m); };
-    if (o.rep) b.setAttribute('aria-expanded', 'false'); b.onclick = function () { if (!o.rep) { fora(); return; } if (fxMostra(b, x)) x.querySelector('[data-es1]').focus(); }; x.querySelector('[data-es1]').onclick = function () { fora('una'); }; x.querySelector('[data-es2]').onclick = function () { fora('serie'); }; }
+  function fxEsbLliga(s, o, tp) { tp = tp || 'tasca'; var b = s.querySelector('[data-esb]:not([data-why])'), x = s.querySelector('[data-esbx]'); if (!b) return; var fora = function (m) { s.__surt = null; s.__brut = 0; delete (window.__apEdP || {})[o.id]; edOblida(o.id); tancaFull(); esborra(o.id, typeof m === 'string' ? m : ''); };
+    if (o.rep) b.setAttribute('aria-expanded', 'false'); b.onclick = function () { if (!o.rep) { segur(b, tp, fora); return; } if (fxMostra(b, x)) x.querySelector('[data-es1]').focus(); }; x.querySelector('[data-es1]').onclick = function () { segur(this, tp, function () { fora('una'); }); }; x.querySelector('[data-es2]').onclick = function () { segur(this, 'serie', function () { fora('serie'); }); }; }
   function fxSubs(o) { return o.subs && o.subs.length ? '<div class="ap-fxs" role="group" aria-label="Subtasques">' + o.subs.map(function (x) { return '<div class="ap-t"><input type="checkbox" data-id="' + esc(x.id) + '" aria-label="Feta: ' + esc(x.nom) + '"><span class="x"><b>' + esc(x.nom) + '</b></span></div>'; }).join('') + '</div>' : ''; }
   function fullTasca(o, edita) {
     o = Object.assign({}, o); var camp = !!(o.cu || o.u), as = asDe(o.sg, o.nom), nn = netNotes(o.notes), hr = (String(o.notes || '').match(/(?:^|\n)Hora: (\d{1,2}:\d{2})(?:\n|$)/) || [])[1] || '', v = o.tv && esYmd(o.tv.y) ? o.tv : null, y = v ? v.y : esYmd(o.due) ? o.due : '', h = v ? v.h : hr, fx = { k: 't', id: o.id, t: o.nom, y: o.lim || o.due };
@@ -2157,7 +2249,7 @@ function appClient() {
         b.disabled = true; b.textContent = 'Desant…';
         tuRun('afegeixTasques', [tria.map(function (f) { return { t: tit(f), d: esYmd(f.y) ? f.y : '', h: f.h || '' }; }), lot], function (x) { vib(); var rs = (x && x.res) || [], q = rs.some(function (z) { return z && /^q\d+$/.test(z.id); }), bones = 0;
           tria.forEach(function (f, i) { if (rs[i] && rs[i].id) { f.fet = 1; bones++; } else f.err = String(rs[i] && rs[i].err || 'No s\'ha pogut desar'); }); files = files.filter(function (f) { return !f.fet; });
-          var txt = bones + (bones === 1 ? ' tasca afegida' : ' tasques afegides') + (q ? ' · s\'enviaran quan hi hagi connexió' : '');
+          var txt = bones + (bones === 1 ? ' tasca afegida' : ' tasques afegides') + (q && navigator.onLine === false ? ' · s\'enviaran quan hi hagi connexió' : '');
           if (bones < tria.length) { pinta(); toast(txt + '. La resta no s\'ha pogut desar.'); return; }
           canviaIRepinta(txt); },
           function (er) { peu(); toast(er || 'No s\'ha pogut desar. Si ho tornes a provar, no se\'n duplicarà cap.'); }); };
@@ -2254,9 +2346,9 @@ function appClient() {
   // EN5: entrega pròpia
   function novaEntrega() {
     var asg = {}; try { asg = JSON.parse($('script[data-asg]').textContent); } catch (e) {}
-    obreFull('<small class="k">Entrega pròpia</small><h3>Afegeix una entrega</h3><label class="lb">Nom de l\'entrega</label><input class="ap-in" data-e="t" maxlength="150" placeholder="Treball en grup, pràctica…"><label class="lb">Assignatura</label><select class="ap-in" data-e="s" aria-label="Assignatura"><option value="">—</option>' + Object.keys(asg).map(function (k) { return '<option>' + esc(k) + '</option>'; }).join('') + '</select><label class="lb">Venciment</label><div class="row"><input type="date" data-e="d" aria-label="Data"><input type="time" data-e="h" aria-label="Hora" value="23:59"></div><div class="ap-fb"><small>S\'afegeix a Entregues i al Calendar</small><button type="button" class="ap-eb pl">Afegeix</button></div>', function (s) {
-      s.querySelector('button.pl').onclick = function () { var g = function (k) { return s.querySelector('[data-e=' + k + ']').value; }, b = this; if (!g('t').trim() || !g('d')) { toast('Falten el nom i la data'); return; } b.disabled = true;
-        tuRun('afegeixEntrega', [g('t'), g('d'), g('h'), g('s')], function () { vib(); toast('Entrega afegida'); tancaFull(); if (window.apRecarrega) setTimeout(window.apRecarrega, 800); }, function (er) { b.disabled = false; toast('No s\'ha pogut afegir'); }); };
+    obreFull('<small class="k">Entrega pròpia</small><h3>Afegeix una entrega</h3><label class="lb">Nom de l\'entrega</label><input class="ap-in" data-e="t" maxlength="150" placeholder="Treball en grup, pràctica…"><label class="lb">Assignatura</label><select class="ap-in" data-e="s" aria-label="Assignatura"><option value="">—</option>' + Object.keys(asg).map(function (k) { return '<option>' + esc(k) + '</option>'; }).join('') + '</select><label class="lb">Venciment</label><div class="row"><input type="date" data-e="d" aria-label="Data"><input type="time" data-e="h" aria-label="Hora" value="23:59"></div><div class="ap-fb"><small>S\'afegeix a Entregues i al Calendar</small><button type="button" class="ap-eb pl" data-auto>Afegeix</button></div>', function (s) {
+      s.querySelector('button.pl').onclick = function () { var g = function (k) { return s.querySelector('[data-e=' + k + ']').value; }, a = [g('t'), g('d'), g('h'), g('s')]; if (s.__auto && !a[0].trim() && !a[1]) { s.__brut = 0; return; } if (!a[0].trim() || !a[1]) { toast(a[0].trim() ? 'Falta la data' : a[1] ? 'Falta el nom' : 'Falten el nom i la data'); return; } if (senseX()) return;
+        fullFet(s); perDarrere('afegeixEntrega', a, 'Entrega afegida', { no: 'No s\'ha afegit' }); };
     });
   }
   // UB8: afegeix informació al full des de l'app
@@ -2264,7 +2356,7 @@ function appClient() {
     obreFull('<small class="k">' + esc(sg || 'General') + ' · es desa al full (Informació)</small><h3>Afegeix informació</h3><label class="lb">Tipus</label><select class="ap-in" data-e="tp" aria-label="Tipus">' + ['Informació', 'Guia', 'Avaluació', 'Lectura', 'Company/a'].map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select><label class="lb">Nom</label><input class="ap-in" data-e="n" maxlength="120" placeholder="Guia docent, Marta (grup)…"><label class="lb">Enllaç o correu (opcional)</label><input class="ap-in" data-e="u" maxlength="500" placeholder="https://… o nom@uab.cat"><label class="lb">Text (opcional)</label><textarea data-e="x" maxlength="1500" aria-label="Text (opcional)"></textarea><div class="ap-fb"><small>Només el veus tu</small><button type="button" class="ap-eb pl">Desa</button></div>', function (s) {
       s.querySelector('button.pl').onclick = function () { var g = function (k) { return s.querySelector('[data-e=' + k + ']').value.trim(); }, b = this, u = g('u');
         if (!g('n')) { toast('Falta el nom'); return; } if (u && !/^https:\/\/\S+$/.test(u) && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u)) { toast('L\'enllaç ha de començar per https:// o ser un correu'); return; }
-        b.disabled = true; tuRun('afegeixInfo', [sg || '', g('tp'), g('n'), u, g('x')], function () { vib(); toast('Desat al full'); tancaFull(); if (window.apRecarrega) setTimeout(window.apRecarrega, 800); }, function () { b.disabled = false; toast('No s\'ha pogut desar'); }); };
+        b.disabled = true; tuRun('afegeixInfo', [sg || '', g('tp'), g('n'), u, g('x')], function () { vib(); toast('Desat al full'); tancaFull(); recFons(800); }, function () { b.disabled = false; toast('No s\'ha pogut desar'); }); };
     });
   }
   // ---- LES MEVES DADES: editar el full des de l'app, com una pantalla de Google (llista → fitxa → desa)
@@ -2279,7 +2371,11 @@ function appClient() {
     Cronograma: { t: 'Horari', ic: 'calendar_month', h: 'Classes del cronograma. Els canvis s\'apliquen automàticament al calendari.', f: [{ l: 'Data', k: 'date' }, { l: 'Comença', k: 'time' }, { l: 'Acaba', k: 'time' }, { l: 'Assignatura', k: 'sg' }, { l: 'Activitat', k: 'txt', ph: 'Gran grup, Seminari…' }, { l: 'Grup', k: 'txt', ph: 'Buit = tots', h: 'Lletra del seminari o de pràctiques. Buit = tot el grup' }, { l: 'Aula', k: 'txt', h: 'Opcional' }], ti: 4, fut: 1,
       su: function (v) { return [v[3], v[0], v[1] && v[1] + (v[2] ? '–' + v[2] : ''), v[6]].filter(Boolean).join(' · '); } }
   };
-  var TD = null, DD_MEVES = true;
+  var DD_MEVES = true;
+  // Noms curts: una sola fila per assignatura, encara que al full n'hi hagi dues amb la mateixa sigla («OG», «OiG»). Surt la que té carpeta de Drive o, si no, la primera
+  function asK(x) { return asClau(x.v[1]) || 'f' + x.f; }
+  function asGrup(r) { var k = asK(r); return (TD.t.Assignatures || []).filter(function (x) { return asK(x) === k; }); }
+  function asUna(nom, l) { if (nom !== 'Assignatures') return l; var per = {}, o = []; l.forEach(function (x) { var k = asK(x); if (!per[k]) { per[k] = x; o.push(k); } else if (!per[k].v[2] && x.v[2]) per[k] = x; }); return o.map(function (k) { return per[k]; }); }
   function ddEsMeu(v) { var G = String(v[5] || '').trim().toUpperCase(); if (!G) return true; var g = (TD.t.Grups || []).filter(function (r) { return String(r.v[0]).toUpperCase() === String(v[3]).toUpperCase(); })[0]; if (!g) return true; var sem = String(g.v[1]).toUpperCase(), pra = String(g.v[2]).toUpperCase().replace(/^PL/, ''); return /^PL/.test(G) ? !!pra && G === 'PL' + pra : !!sem && G === sem; }
   var DIES_C = ['dg.', 'dl.', 'dt.', 'dc.', 'dj.', 'dv.', 'ds.'], MESOS_C = ['de gen.', 'de febr.', 'de març', 'd\'abr.', 'de maig', 'de juny', 'de jul.', 'd\'ag.', 'de set.', 'd\'oct.', 'de nov.', 'de des.'];
   function ddDia(dmy) { var i = dmy2iso(dmy); if (!i) return dmy; var d = new Date(i + 'T12:00'); return DIES_C[d.getDay()] + ' ' + d.getDate() + ' ' + MESOS_C[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); }
@@ -2288,7 +2384,7 @@ function appClient() {
   function iso2dmy(s) { var m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
   function ddAvatar(t) { var c = String(t || '?').replace(/[^A-Za-zÀ-ú0-9]/g, '').slice(0, 2) || '·'; return '<span class="ap-dda" aria-hidden="true">' + esc(c) + '</span>'; }
   function ddLlistaP(nom, q) {
-    var d = DD[nom], files = (TD.t[nom] || []).filter(function (r) { return nom !== 'Enllaços' || !carpEs({ url: r.v[1] }); }), avui = new Date(); avui.setHours(0, 0, 0, 0);
+    var d = DD[nom], files = asUna(nom, TD.t[nom] || []).filter(function (r) { return nom !== 'Enllaços' || !carpEs({ url: r.v[1] }); }), avui = new Date(); avui.setHours(0, 0, 0, 0);
     if (d.fut) { files = files.filter(function (r) { var i = dmy2iso(r.v[0]); return (!i || new Date(i + 'T12:00') >= avui) && (!DD_MEVES || ddEsMeu(r.v)); }).sort(function (a, b) { return (dmy2iso(a.v[0]) + a.v[1]).localeCompare(dmy2iso(b.v[0]) + b.v[1]); }); }
     else files.sort(function (a, b) { return String(a.v[d.ti === 1 ? 0 : 0]).localeCompare(String(b.v[0])) || String(a.v[d.ti]).localeCompare(String(b.v[d.ti])); });
     var cerca = files.length > 7 || q;
@@ -2296,7 +2392,7 @@ function appClient() {
     var diaAnt = '';
     var rows = files.slice(0, 150).map(function (r) {
       var cap = ''; if (d.fut && r.v[0] !== diaAnt) { diaAnt = r.v[0]; cap = '<h4 class="ap-ddg" style="margin:14px 10px 2px">' + esc(ddDia(r.v[0])) + '</h4>'; }
-      return cap + '<button type="button" class="ap-ddr" data-ddf="' + r.f + '">' + ddAvatar(nom === 'Cronograma' || nom === 'Grups' || nom === 'Professors' || nom === 'Informació' || nom === 'Avaluació' ? (r.v[nom === 'Cronograma' ? 3 : 0] || 'G') : r.v[d.ti]) + '<span class="x"><b>' + esc(r.v[d.ti] || '(sense nom)') + '</b><small>' + (r.pend ? '<span style="color:#b06000">Pendent d\'enviar · </span>' : '') + esc(d.fut ? [r.v[3], r.v[1] && r.v[1] + (r.v[2] ? '–' + r.v[2] : ''), r.v[6]].filter(Boolean).join(' · ') : d.su(r.v)) + '</small></span><span class="ap-ddc" aria-hidden="true">›</span></button>';
+      return cap + '<button type="button" class="ap-ddr" data-ddf="' + r.f + '">' + ddAvatar(nom === 'Cronograma' || nom === 'Grups' || nom === 'Professors' || nom === 'Informació' || nom === 'Avaluació' ? (r.v[nom === 'Cronograma' ? 3 : 0] || 'G') : r.v[d.ti]) + '<span class="x"><b>' + esc(r.v[d.ti] || '(sense nom)') + '</b><small>' + (r.pend || r.des ? '<span class="ap-ddpe">' + (r.pend || navigator.onLine === false ? 'Pendent d\'enviar' : 'Desant…') + ' · </span>' : '') + esc(d.fut ? [r.v[3], r.v[1] && r.v[1] + (r.v[2] ? '–' + r.v[2] : ''), r.v[6]].filter(Boolean).join(' · ') : d.su(r.v)) + '</small></span><span class="ap-ddc" aria-hidden="true">›</span></button>';
     }).join('');
     obrePag(d.t, '<p>' + esc(d.h) + '</p>' +
       (d.fut ? '<div class="ap-ch" style="padding:6px 0 0"><button type="button" data-ddmv="1"' + (DD_MEVES ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>Només les meves</button><button type="button" data-ddmv="0"' + (!DD_MEVES ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>Totes</button></div>' : '') +
@@ -2323,9 +2419,28 @@ function appClient() {
     var ty = c.k === 'mail' ? 'email' : c.k === 'url' ? 'url' : 'text';
     return lb + '<input class="ap-in" type="' + ty + '" id="' + id + '" data-i="' + i + '" value="' + esc(val) + '"' + ph + ' maxlength="' + (c.m || 500) + '"' + (c.k === 'mail' || c.k === 'url' || c.k === 'urlmail' ? ' autocapitalize="off" spellcheck="false"' : '') + '>' + h;
   }
-  function ddFitxa(nom, r) { if (nom === 'Professors') { peObre({ t: nom, sg: r ? r.v[0] : '', r: r, v: r ? r.v : null }); return; } pag('f:' + nom, function () { ddFitxaP(nom, r); }); }
-  function ddFitxaP(nom, r) {
-    var d = DD[nom], nC = nom === 'Avaluació' ? (TD.cols && TD.cols[nom]) || 8 : nom === 'Expedient' ? (TD.cols && TD.cols[nom]) || 5 : d.f.length;   // un script antic només en vol 8
+  // esb: el que s'havia escrit i no s'ha pogut desar
+  function ddFitxa(nom, r, esb) { if (nom === 'Professors') { peObre({ t: nom, sg: r ? r.v[0] : '', r: r, v: r ? r.v : null }); return; } var F = { esb: esb }; pag('f:' + nom, function () { ddFitxaP(nom, r, F); }); pagDalt().surt = function () { if (F.surt) F.surt(); }; }
+  function ddNoDes(nom, r, nous, e) { var f = r && r.f; window.apToast('No s\'ha desat: ' + perQue(e), 'Torna-hi', function () { window.__apC.ddFitxa(nom, f && TD && TD.t ? (TD.t[nom] || []).filter(function (x) { return x === r || x.f === f; })[0] || null : null, nous); }); }
+  // Desa una fila: es veu a l'instant i s'envia per darrere. r: null si és nova. o: { txt: l'avís en acabar, desf: funció per desfer-ho, si: condició, calla }
+  function ddPosa(nom, r, nous, o) {
+    o = o || {}; var nova = !r, abans = r ? r.v : [], l = TD.t[nom] = TD.t[nom] || []; if (nova) { r = { f: mtId(), v: nous }; l.push(r); } else r.v = nous; r.des = (r.des || 0) + 1; tdDesa();
+    var treu = function () { TD.t[nom] = (TD.t[nom] || []).filter(function (x) { return x !== r; }); }, op = mtFila({ nom: nom, f: r.f, v: abans, n: o.n || nous, si: o.si, no: function () { r.des--; treu(); tdDesa(); window.__apC.ddRefes(nom); }, ok: function (res, cua) {
+      r.des--; if (r.f !== op.f) r.f = op.f; if (cua) r.pend = 1; else if (res.v && r.v === nous) r.v = res.v; var lA = TD.t[nom] = TD.t[nom] || []; if (!lA.some(function (x) { return x === r || x.f === r.f; })) lA.push(r);
+      tdDesa(); vib(); window.__apC.ddRefes(nom); if (!o.calla) window.apToast(cua ? 'Sense connexió: es desarà automàticament' : o.txt || (nova ? 'Afegit' : 'Desat'), o.desf && !cua ? 'Desfés' : '', o.desf);
+    }, ko: function (e) { r.des--; if (!(op.f > 0)) treu(); else if (r.v === nous) r.v = op.v; tdDesa(); window.__apC.ddRefes(nom); ddNoDes(nom, nova ? null : r, nous, e); } }); return r;
+  }
+  // Esborra files: marxen a l'instant. Torna la funció que ho desfà
+  function ddTreu(nom, rs) {
+    rs = rs.slice().sort(function (a, b) { return b.f - a.f; }); var i0 = rs.map(function (r) { return (TD.t[nom] || []).indexOf(r); }), torna = function (r, i) { var l = TD.t[nom] = TD.t[nom] || []; if (l.indexOf(r) < 0) l.splice(i < 0 ? l.length : i, 0, r); tdDesa(); window.__apC.ddRefes(nom); };
+    TD.t[nom] = (TD.t[nom] || []).filter(function (x) { return rs.indexOf(x) < 0; }); tdDesa();
+    var ops = rs.map(function (r, k) { var op = mtFila({ nom: nom, f: r.f, v: r.v, ko: function (e) { r.f = op.f; torna(r, i0[k]); window.apToast('No s\'ha esborrat: ' + perQue(e), 'Torna-hi', function () { ddTreu(nom, [r]); window.__apC.ddRefes(nom); }); } }); return op; });
+    return function () { ops.map(function (op, k) { return function () { if (op.fet === -1) return; if (!op.viu) { op.mort = 1; torna(rs[k], i0[k]); return; } ddPosa(nom, null, rs[k].v, { calla: 1, si: function () { return op.fet !== -1; } }); }; }).reverse().forEach(function (f) { f(); }); window.__apC.ddRefes(nom); toast('Restaurat'); };
+  }
+  // El que demana confirmació abans d'esborrar-se
+  function ddTipus(nom, v) { return nom === 'Assignatures' ? 'assignatura' : nom === 'Avaluació' ? 'activitat' : nom === 'Expedient' ? 'expedient' : nom === 'Informació' && v[4] === 'Company/a' ? 'persona' : ''; }
+  function ddFitxaP(nom, r, F) {
+    F = F || {}; var d = DD[nom], nC = nom === 'Avaluació' ? (TD.cols && TD.cols[nom]) || 8 : nom === 'Expedient' ? (TD.cols && TD.cols[nom]) || 5 : d.f.length;   // un script antic només en vol 8
     if (d.f.length > nC) d = Object.assign({}, d, { f: d.f.slice(0, nC) });
     var v = r ? r.v : d.f.map(function () { return ''; }), ordre = d.o || d.f.map(function (x, i) { return i; });
     obrePag(r ? String(v[d.ti] || 'Edita') : 'Afegeix', '<small class="k">' + esc(d.t) + '</small>' + ordre.map(function (i) { return ddCamp(d.f[i], i, v[i]); }).join('') +
@@ -2335,25 +2450,19 @@ function appClient() {
       var fsA = function () { return TD.t['Avaluació'] || []; };
       if (nom === 'Avaluació' && r) { var yA = ntBloq(r, fsA(), R6()).y, i4 = s.querySelector('[data-i="4"]'); if (yA && i4) { i4.hidden = true; i4.insertAdjacentHTML('afterend', '<p class="ap-ndt e">' + ntDia(yA) + '</p>'); } }
       if (nom === 'Expedient') mhCamp(s);
-      var cn = s.querySelector('[data-ddcan]'); if (cn) cn.onclick = function () { ddLlista(nom); };
-      s.querySelector('[data-ddok]').onclick = function () {
-        var nous = llegeix(), b = this, err = ddValida(nom, nous); if (err) { toast(err); return; }
-        if (nom === 'Avaluació') { var yN = ntAviat(r ? r.v : null, nous, r ? r.f : -1, fsA(), R6()); if (yN) { toast('La nota es pot introduir a partir del ' + ntDia(yN)); return; } }
-        if (r && JSON.stringify(nous) === JSON.stringify(v)) { ddLlista(nom); return; }
-        b.disabled = true; b.textContent = 'Desant…';
-        tuRun('desaFila', [nom, r ? r.f : 0, r ? r.v : [], nous], function (res) {
-          vib(); var cua = res === true; if (cua) res = { f: r ? r.f : -1, v: nous };
-          if (r) { r.v = res.v; if (cua) r.pend = 1; } else (TD.t[nom] = TD.t[nom] || []).push({ f: res.f, v: res.v, pend: cua ? 1 : 0 });
-          toast(cua ? 'Sense connexió: es desarà automàticament' : r ? 'Desat' : 'Afegit'); ddLlista(nom); window.apPerfilNou = Date.now(); if (window.apRecarrega) setTimeout(function () { window.apRecarrega('fons2'); }, 1200);
-        }, function (e) { b.disabled = false; b.textContent = 'Desa'; toast(ntErr(e)); });
-      };
+      var ini = JSON.stringify(llegeix()), fet = false, surt = function () { fet = true; pagEnrere(); };
+      if (F.esb) { d.f.forEach(function (c, i) { var e = s.querySelector('[data-i="' + i + '"]'), x = F.esb[i]; if (!e) return; if (c.k === 'sino' || c.k === 'mh') e.checked = !!x; else e.value = c.k === 'date' ? dmy2iso(x) : c.k === 'time' ? (x ? ('0' + x).slice(-5) : '') : c.k === 'num' ? String(x == null ? '' : x).replace('.', ',') : x; e.dispatchEvent(new Event('input')); }); F.esb = null; }
+      var mal = function (nous) { var err = ddValida(nom, nous), yN = !err && nom === 'Avaluació' && ntAviat(r ? r.v : null, nous, r ? r.f : -1, fsA(), R6()); return yN ? 'La nota es pot introduir a partir del ' + ntDia(yN) : err || ''; };
+      var envia = function (nous) {
+        if (!r) { ddPosa(nom, null, nous); return; } var g = nom === 'Assignatures' && nous[1] !== v[1] ? asGrup(r).filter(function (x) { return x !== r; }) : [], gv = g.map(function (x) { return x.v; });
+        ddPosa(nom, r, nous, { desf: function () { ddPosa(nom, r, v, { txt: 'Desfet' }); g.forEach(function (x, i) { ddPosa(nom, x, gv[i], { calla: 1 }); }); window.__apC.ddRefes(nom); } });
+        g.forEach(function (x) { var n = x.v.slice(); n[1] = nous[1]; ddPosa(nom, x, n, { calla: 1 }); }); };
+      var cn = s.querySelector('[data-ddcan]'); if (cn) cn.onclick = surt;
+      s.querySelector('[data-ddok]').onclick = function () { var nous = llegeix(), err = mal(nous); if (err) { toast(err); return; } if (!r || JSON.stringify(nous) !== JSON.stringify(v)) envia(nous); surt(); };
+      // En sortir amb canvis, es desa sol
+      F.surt = function () { if (fet || !s.isConnected) return; var nous = llegeix(); if (JSON.stringify(nous) === ini) return; fet = true; var err = mal(nous); if (err) ddNoDes(nom, r, nous, err); else envia(nous); };
       var es = s.querySelector('[data-ddesb]'); if (es) es.onclick = function () {
-        var b = this; b.disabled = true;
-        tuRun('esborraFila', [nom, r.f, r.v], function () {
-          vib(); TD.t[nom] = (TD.t[nom] || []).filter(function (x) { return x !== r; }).map(function (x) { if (x.f > r.f) x.f--; return x; });
-          ddLlista(nom); window.apPerfilNou = Date.now(); if (window.apRecarrega) setTimeout(function () { window.apRecarrega('fons2'); }, 1200);
-          toast('Esborrat', 'Desfés', function () { tuRun('desaFila', [nom, 0, [], r.v], function (res) { TD.t[nom].push({ f: res.f, v: res.v }); ddLlista(nom); toast('Restaurat'); }, function () { toast('No s\'ha pogut restaurar'); }); });
-        }, function (e) { b.disabled = false; toast(String(e && (e.message || e)).slice(0, 90) || 'No s\'ha pogut esborrar'); });
+        var tp = ddTipus(nom, r.v), va = function () { var des = ddTreu(nom, nom === 'Assignatures' ? asGrup(r) : [r]); vib(); surt(); toast('Esborrat', 'Desfés', des); }; if (tp) segur(es, tp, va); else va();
       };
     });
   }
@@ -2371,7 +2480,7 @@ function appClient() {
   function peLoc(t, v) { v = v.map(function (x, i) { x = String(x == null ? '' : x).trim(); return i > 1 ? x.replace(/^'(?=\d)/, '') : x; }); if (t === 'Informació') v[0] = v[0].toUpperCase(); return v; }
   // «10-12» sol, el full el convertiria en una data: l'apòstrof diu que és text
   function peFull(v) { return v.map(function (x, i) { return i > 1 && /^\d{1,4}\s*[-\/.:]\s*\d/.test(x) ? '\'' + x : x; }); }
-  function peTD(ok, ko) { if (navigator.onLine === false) { ko('Sense connexió'); return; } tuRun('taules', [], function (r) { if (r && r.t) { TD = r; ok(); } else ko('Actualitza l\'script'); }, function (e) { ko(e || 'No s\'han pogut llegir les dades'); }); }
+  function peTD(ok, ko) { if (navigator.onLine === false) { ko('Sense connexió'); return; } TD_T = 0; tdDemana(function (r) { if (r && r.t) { tdPosa(r); ok(); } else ko('Actualitza l\'script'); }, function (e) { ko(e || 'No s\'han pogut llegir les dades'); }); }
   function peTroba(P) { var l = ((TD && TD.t && TD.t[P.t]) || []).filter(function (r) { return r.f > 0 && peEs(P.t, r.v) && ntKey(r.v[0]) === ntKey(P.v[0]) && String(r.v[1]).trim().slice(0, 120) === String(P.v[1]).trim(); }); return l.filter(function (r) { return String(r.v[2]).trim() === P.v[2]; })[0] || l[0] || null; }
   function peFila(P, ok, ko) {
     var viu = P.r && (P.r.f > 0 || peCua(P.t, P.r.v) >= 0); if (viu && !P.vell) { ok(); return; }
@@ -2379,14 +2488,14 @@ function appClient() {
     var fi = function () { P.r = peTroba(P); P.vell = 0; if (P.r) ok(); else ko('Aquesta persona ja no és al full'); };
     if (TD && TD.t && !P.vell && !P.r) { P.r = peTroba(P); if (P.r) { ok(); return; } } peTD(fi, ko);
   }
-  function peLlista(t, r, fora) { var l = TD && TD.t && (TD.t[t] = TD.t[t] || []); if (!l) return; if (fora) { TD.t[t] = l.filter(function (x) { return x !== r && !(r.f > 0 && x.f === r.f); }); if (r.f > 0) TD.t[t].forEach(function (x) { if (x.f > r.f) x.f--; }); return; } var x = l.filter(function (y) { return y === r || (r.f > 0 && y.f === r.f); })[0]; if (x) x.v = r.v; else l.push(r); }
+  function peLlista(t, r, fora) { var l = TD && TD.t && (TD.t[t] = TD.t[t] || []); if (!l) return; if (fora) { TD.t[t] = l.filter(function (x) { return x !== r && !(r.f > 0 && x.f === r.f); }); tdDesa(); return; } var x = l.filter(function (y) { return y === r || (r.f > 0 && y.f === r.f); })[0]; if (x) x.v = r.v; else l.push(r); tdDesa(); }
   // La còpia guardada, perquè la pàgina ja ho mostri en tornar-hi
   function peCopia(t, a, n) {
     posaCache(function (j) {
       var prof = t === 'Professors', sgD = function (v) { return (j.assig || []).filter(function (x) { return ntKey(x.sigla) === ntKey(v[0]); })[0]; }, ob = function (v) { var m = PE_MAIL.test(v[2]); return prof ? { nom: v[1], mail: m ? v[2] : '', tut: v[3], desp: v[4] || '' } : { s: v[0], nom: v[1], tipus: 'Company/a', pdf: '', url: /^https:/.test(v[2]) ? v[2] : '', mail: m ? v[2] : '', txt: v[3] }; };
       var on = function (v) { if (!prof) return j.info = j.info || []; var s = sgD(v); return s ? s.profs = s.profs || [] : []; }, lA = a && on(a), i = -1;
       if (a) lA.forEach(function (x, k) { if (i < 0 && x.nom === a[1] && (prof || (x.tipus === 'Company/a' && ntKey(x.s) === ntKey(a[0])))) i = k; });
-      if (a && n && lA === on(n)) { if (i >= 0) lA[i] = ob(n); else lA.push(ob(n)); } else { if (a && i >= 0) lA.splice(i, 1); if (n) on(n).push(ob(n)); }
+      if (a && n && lA === on(n)) { if (i >= 0) lA[i] = ob(n); else lA.push(ob(n)); } else { if (a && i >= 0) lA.splice(i, 1); if (n) { var lN = on(n), o = ob(n), ja = -1; lN.forEach(function (x, k) { if (x.nom === o.nom && (x.mail || '') === (o.mail || '') && (prof || (x.tipus === 'Company/a' && ntKey(x.s) === ntKey(o.s)))) ja = k; }); if (ja >= 0) lN[ja] = o; else lN.push(o); } }
     });
     window.apPerfilNou = Date.now(); window.apPendPinta = 1; if (!PAGS.length && window.apRepinta && !$('.ap-sh:not(.out)')) window.apRepinta();
   }
@@ -2394,11 +2503,11 @@ function appClient() {
   function peEscriu(t, r, nous, ok, ko) {
     var i = r && r.f < 0 ? peCua(t, r.v) : -1;
     if (r && r.f < 0) { if (i < 0) { ko('ha canviat'); return; } var q = cua(); q[i].a[3] = peFull(nous); desaCua(q); r.v = peLoc(t, nous); peLlista(t, r); ok(r, 1); return; }
-    tuRun('desaFila', [t, r ? r.f : 0, r ? r.v : [], peFull(nous)], function (res) { var p = res === true || !res; if (!r) r = { f: p ? -1 : res.f }; r.v = p ? peLoc(t, nous) : res.v.map(String); if (p) r.pend = 1; peLlista(t, r); ok(r, p); }, ko);
+    mtFila({ nom: t, f: r ? r.f : mtId(), v: r ? r.v : [], n: peFull(nous), ko: ko, ok: function (res) { var p = res === true || !res; if (!r) r = { f: p ? -1 : res.f }; r.v = p ? peLoc(t, nous) : res.v.map(String); if (p) r.pend = 1; peLlista(t, r); ok(r, p); } });
   }
   function peTreu(t, r, ok, ko) {
     if (r.f < 0) { var i = peCua(t, r.v); if (i < 0) { ko('Encara s\'està enviant. Torna-ho a provar.'); return; } var q = cua(); q.splice(i, 1); desaCua(q); peLlista(t, r, 1); ok(); return; }
-    tuRun('esborraFila', [t, r.f, r.v], function () { peLlista(t, r, 1); ok(); }, ko);
+    var op = mtFila({ nom: t, f: r.f, v: r.v, ok: function () { peLlista(t, r, 1); ok(); }, ko: function (e) { r.f = op.f; ko(e); } });
   }
   function peTxt(er) { var m = String(er && (er.message || er) || ''); return (navigator.onLine === false ? 'Sense connexió' : m || 'No hi ha hagut resposta').slice(0, 90); }
   function peViu(P) { return P.s && P.s.isConnected ? P.s : null; }
@@ -2428,13 +2537,15 @@ function appClient() {
     if (!P.dubte) { va(); return; }   // la resposta de l'últim intent es va perdre: si ja hi és, no se'n fa una altra
     peTD(function () { var w = peTroba({ t: P.t, v: [ed[0] || P.v[0], ed[1], ed[2] || ''] }); if (w) { P.r = w; P.v = w.v.slice(); nova = false; peCopia(P.t, null, w.v); } va(); }, ko);
   }
+  // La persona marxa a l'instant; si Google no l'esborra, torna
   function peElimina(P, calla) {
-    if (P.bus) { toast('Encara s\'està desant'); return; } P.bus = 1; peDiu(P, 'Eliminant…');
-    var ko = function (er) { P.bus = 0; P.vell = 1; peDiu(P, 'No s\'ha eliminat. ' + peTxt(er), 1); toast('No s\'ha pogut eliminar'); };
-    peFila(P, function () { var r = P.r, v = r.v.slice(); peTreu(P.t, r, function () {
-      P.mort = 1; P.bus = 0; peEsb(P.k, null); peCopia(P.t, P.v, null); vib(); if (peViu(P)) pagEnrere();
-      toast(calla ? 'S\'ha desfet' : 'Eliminat', calla ? '' : 'Desfés', function () { peEscriu(P.t, null, v, function (x) { peCopia(P.t, null, x.v); if (pagDalt() && pagDalt().id === 'l:' + P.t) pagPinta(); toast('Restaurat'); }, function () { toast('No s\'ha pogut restaurar'); }); });
-    }, ko); }, ko);
+    if (P.bus) { toast('Encara s\'està desant'); return; } P.bus = 1; P.mort = 1; peEsb(P.k, null);
+    var v = P.v.slice(), r0 = P.r && P.r.f > 0 ? P.r : TD && TD.t ? peTroba(P) : null, fet = 0, vol = 0, refes = function () { window.__apC.ddRefes(P.t); };
+    var posa = function (w) { if (TD && TD.t) { ddPosa(P.t, null, w, { n: peFull(w), txt: 'Restaurat' }); return; } peEscriu(P.t, null, w, function () { toast('Restaurat'); }, function (e) { toast('No s\'ha restaurat: ' + perQue(e), 'Torna-hi', function () { posa(w); }); }); };
+    var ko = function (er) { P.bus = P.mort = 0; P.vell = 1; fet = -1; if (r0) peLlista(P.t, r0); if (!vol) { peCopia(P.t, null, v); refes(); toast('No s\'ha eliminat: ' + perQue(er), 'Torna-hi', function () { peElimina(P, calla); refes(); }); } };
+    if (peViu(P)) pagEnrere(); if (r0) peLlista(P.t, r0, 1); peCopia(P.t, P.v, null); vib(); refes();
+    toast(calla ? 'S\'ha desfet' : 'Eliminat', calla ? '' : 'Desfés', function () { if (fet < 0) return; peCopia(P.t, null, v); if (fet) posa(v); else { vol = 1; if (r0) peLlista(P.t, r0); } refes(); toast('Restaurat'); });
+    if (!P.r && r0) P.r = r0; peFila(P, function () { var w = P.r.v.slice(); peTreu(P.t, P.r, function () { P.bus = 0; fet = 1; if (vol) posa(w); }, ko); }, ko);
   }
   function peObre(o, foc) {
     var P = { t: o.t, sg: o.sg || '', r: o.r || null, v: (o.v || peBuit(o.t, o.sg || '')).map(function (x) { return String(x == null ? '' : x); }) }; P.k = peK(P); P.ed = peEsb(P.k) || {};
@@ -2467,7 +2578,7 @@ function appClient() {
       s.querySelector('[data-pesh]').onclick = function () { comparteix([P.v[1], P.v[2], P.v[3], prof ? peDesp(P.v[4]) : ''].filter(Boolean).join('\n')); };
       s.querySelector('[data-pec]').onclick = function () { if (!P.v[2]) return; try { navigator.clipboard.writeText(P.v[2]).then(function () { toast('Correu copiat'); }, function () { toast('No s\'ha pogut copiar'); }); } catch (e) { toast('No s\'ha pogut copiar'); } };
       s.querySelector('[data-pesg]').onchange = function () { if (ntKey(this.value) !== ntKey(P.v[0])) { P.ed[0] = this.value; peDesa(P); } };
-      s.querySelector('[data-peel]').onclick = function () { peElimina(P); };
+      s.querySelector('[data-peel]').onclick = function () { segur(this, 'persona', function () { peElimina(P); }); };
       var en = s.querySelector('[data-peeng]'); if (en) en.onclick = function () { var e0 = s.querySelector('[data-i="0"]'); peEnganxa(P.t, sgVis(P.sg) || (e0 && e0.value) || ''); };
       var mes = s.querySelector('[data-pemes]'); if (mes) mes.onclick = function () { peDesa(P); var d = pagDalt(), sg = P.sg; P.s = null; var N = { t: P.t, sg: sg, r: null, v: peBuit(P.t, sg), ed: {} }; N.k = peK(N); d.f = function () { peFitxaP(N); }; d.surt = peSurt(N); pagPinta(true); $('.ap-pag [data-i="1"]').focus(); };
     });
@@ -2508,7 +2619,7 @@ function appClient() {
         var fets = [], omp = 0, pendN = 0, fi = function (er) {
           G.bus = 0; var viu = s.isConnected, n = fets.length, t = [n ? n + (n === 1 ? ' persona afegida' : ' persones afegides') : '', omp ? omp + (omp === 1 ? ' completada' : ' completades') : ''].filter(Boolean).join(' · ');
           var des = function () { var l = fets.slice().reverse(), va = function () { var r = l.shift(); if (!r) { toast('S\'ha desfet'); if (pagDalt() && pagDalt().id === 'l:' + G.t) pagPinta(); return; } var v = r.v; peTreu(G.t, r, function () { fets.forEach(function (y) { if (r.f > 0 && y.f > r.f) y.f--; }); peCopia(G.t, v, null); va(); }, function () { toast('No s\'ha pogut desfer del tot'); }); }; va(); };
-          if (er) { if (viu) { ta.readOnly = false; refa(); diu('No s\'ha desat tot. ' + peTxt(er)); bt.textContent = 'Torna-ho a provar'; } G.dubte = 1; toast('No s\'ha desat tot' + (t ? ' · ' + t : '')); return; }
+          if (er) { if (viu) { ta.readOnly = false; refa(); diu('No s\'ha desat tot. ' + peTxt(er)); bt.textContent = 'Torna-ho a provar'; } G.dubte = 1; tdOblida(); toast('No s\'ha desat tot' + (t ? ' · ' + t : '')); return; }
           G.fet = 1; peEsb(G.k, null); vib(); if (viu) pagTornaPe(); toast(pendN ? 'Sense connexió: es desarà automàticament' : t || 'Desat', n ? 'Desfés' : '', des);
         }, va = function () {
           var x = tria()[0]; if (!x) { fi(); return; } if (s.isConnected) diu('Desant… ' + (fets.length + omp + 1) + ' de ' + (fets.length + omp + tria().length));
@@ -2596,11 +2707,11 @@ function appClient() {
     var foto = function () { return items().map(function (li) { var c = li.querySelector('[data-os]'); return [li, !c || c.checked]; }); };
     var cfO = TD && TD.cfg ? TD.cfg.filter(function (x) { return x.n === 'Ordre de l\'Inici'; })[0] : null, bo = foto(), boV = cfO ? cfO.v : null, nD = 0;
     var torna = function () { var ae = document.activeElement; bo.forEach(function (x) { var c = x[0].querySelector('[data-os]'); ul.appendChild(x[0]); if (c) c.checked = x[1]; x[0].classList.toggle('off', !x[1]); }); botons(); if (ae && ul.contains(ae)) try { ae.focus({ preventScroll: true }); } catch (e) {} };
-    var desaO = function () { clearTimeout(tD); tD = setTimeout(function () {
+    var desaO = function () { TD_B = Date.now(); clearTimeout(tD); tD = setTimeout(function () {
       tD = null; var f = foto(), n = ++nD;
       var v = items().filter(function (li) { var c = li.querySelector('[data-os]'); return !c || c.checked; }).map(function (li) { return li.dataset.ok; }).join(', ');
-      var o = TD && TD.cfg ? TD.cfg.filter(function (x) { return x.n === 'Ordre de l\'Inici'; })[0] : null; if (o && o.v === v) return; if (o) o.v = v;
-      tuRun('desaOpcio', ['Ordre de l\'Inici', v], function () { bo = f; boV = v; toast('Desat'); try { var j1 = JSON.parse(localStorage.getItem('uab_d') || 'null'); if (j1) { j1.ordre = v.split(', '); localStorage.setItem('uab_d', JSON.stringify(j1)); window.apPendPinta = 1; } } catch (e) {} }, function (er) { if (n === nD) { if (o) o.v = boV; if (!tD && !dr) torna(); } toast(String(er || '').slice(0, 90) || 'No s\'ha pogut desar'); });
+      var o = TD && TD.cfg ? TD.cfg.filter(function (x) { return x.n === 'Ordre de l\'Inici'; })[0] : null; if (o && o.v === v) return; if (o) o.v = v; tdDesa();
+      tuRun('desaOpcio', ['Ordre de l\'Inici', v], function () { bo = f; boV = v; toast('Desat'); try { var j1 = JSON.parse(localStorage.getItem('uab_d') || 'null'); if (j1) { j1.ordre = v.split(', '); localStorage.setItem('uab_d', JSON.stringify(j1)); window.apPendPinta = 1; } } catch (e) {} }, function (er) { if (n === nD) { if (o) o.v = boV; tdDesa(); if (!tD && !dr) torna(); } toast(String(er || '').slice(0, 90) || 'No s\'ha pogut desar'); });
     }, 700); };
     var diu = function (li) { var l = items(), v = s.querySelector('[data-ordv]'); if (v) v.textContent = li.querySelector('.x').textContent + ', posició ' + (l.indexOf(li) + 1) + ' de ' + l.length; };
     botons();
@@ -2628,8 +2739,8 @@ function appClient() {
     s.querySelectorAll('[data-dop]').forEach(function (e) {
       e.onchange = function () {
         var o = TD.cfg.filter(function (x) { return x.n === e.dataset.dop; })[0], val = e.type === 'checkbox' ? (e.checked ? 'sí' : 'no') : e.type === 'date' ? iso2dmy(e.value) : e.value.trim();
-        if (!o || val === o.v) return; var abans = o.v; o.v = val; if (e.type === 'checkbox') avOff(e);
-        tuRun('desaOpcio', [o.n, val], function () { toast('Desat'); }, function (er) { o.v = abans; if (e.type === 'checkbox') { e.checked = abans === 'sí'; avOff(e); } else e.value = e.type === 'date' ? dmy2iso(abans) : abans; toast(String(er && (er.message || er)).slice(0, 90) || 'No s\'ha pogut desar'); });
+        if (!o || val === o.v) return; var abans = o.v; o.v = val; tdDesa(); if (e.type === 'checkbox') avOff(e);
+        tuRun('desaOpcio', [o.n, val], function () { toast('Desat'); }, function (er) { o.v = abans; tdDesa(); if (e.type === 'checkbox') { e.checked = abans === 'sí'; avOff(e); } else e.value = e.type === 'date' ? dmy2iso(abans) : abans; toast(String(er && (er.message || er)).slice(0, 90) || 'No s\'ha pogut desar'); });
       };
     });
   }
@@ -2637,16 +2748,16 @@ function appClient() {
     var cfg = TD && TD.cfg, nou = cfg && cfg.some(function (o) { return o.n === 'Avisos d\'entregues'; }) && cfg.some(function (o) { return o.n === 'Avisos de proves'; }), f = function (t, l) { var h = l.map(function (a) { return ddAvis(a, cfg); }).join(''); return h ? '<h4 class="ap-ddg">' + t + '</h4><div class="ap-grp">' + h + '</div>' : ''; };
     var r0 = AVISOS.filter(function (a) { return a[2] === 'Canvis d\'aula'; }), r1 = AVISOS.filter(function (a) { return !a[1] && a[2] !== 'Canvis d\'aula' && (nou ? a[0] !== 'Avís d\'entregues' : !/^Avisos (d'|de )/.test(a[0])); }), r2 = AVISOS.filter(function (a) { return a[1]; }), vell = cfg && cfg.some(function (o) { return o.n === 'Alertes urgents'; });   // un script antic encara posa avisos al calendari
     obrePag('Avisos', pushBox() + (vell ? '<p class="ap-m" data-vellcal>L\'script actual encara crea avisos al Google Calendar. En actualitzar-lo, deixarà de crear-ne i esborrarà els existents.</p>' : '') +
-      (cfg ? f('Venciments', r1) + f('Classes', r0) + f('Resums', r2) + '<h4 class="ap-ddg">Comprovació</h4>' + pushProva() + '<p class="ap-m">Poden arribar amb mitja hora de retard. Els d\'entregues i canvis d\'aula, mai de nit ni durant una classe.</p>' : '<p class="ap-m" data-pagc>Carregant les opcions…</p>'), function (s) { if (cfg) { opcLliga(s); return; }
-      tuRun('taules', [], function (r) { if (r && r.cfg) TD = r; if (s.isConnected && TD && TD.cfg) pagPinta(true); else ko(); }, function () { ko(); }); var ko = function () { var c = s.querySelector('[data-pagc]'); if (c) c.textContent = 'La resta d\'opcions requereix connexió amb l\'script.'; }; });
+      (cfg ? f('Venciments', r1) + f('Classes', r0) + f('Resums', r2) + '<h4 class="ap-ddg">Comprovació</h4>' + pushProva() + '<p class="ap-m">Poden arribar amb mitja hora de retard. Els d\'entregues i canvis d\'aula, mai de nit ni durant una classe.</p>' : '<p class="ap-m" data-pagc>Carregant les opcions…</p>'), function (s) { if (cfg) { opcLliga(s); tdFresc(); return; }
+      tdDemana(function (r) { if (r && r.cfg) tdPosa(r); if (s.isConnected && TD && TD.cfg) pagPinta(true); else ko(); }, function () { ko(); }); var ko = function () { var c = s.querySelector('[data-pagc]'); if (c) c.textContent = 'La resta d\'opcions requereix connexió amb l\'script.'; }; });
   }
   // Aparença: mode fosc i lletra (no depenen de les opcions de l'script) i l'Inici (nom, ordre i blocs)
   function pgAsp() {
     var cfg = TD && TD.cfg;
-    obrePag('Aparença', '<h4 class="ap-ddg">Pantalla</h4>' + tpl('opc') + (cfg ? grO('Inici', opcs('inici').filter(function (o) { return o.n === 'El teu nom'; })) + ddOrdre(cfg) : '<h4 class="ap-ddg">Inici</h4><p class="ap-m" data-pagc>Carregant les opcions…</p>'), function (s) { if (cfg) { ddOrdreViu(s); opcLliga(s); } else demanaTD(s); });
+    obrePag('Aparença', '<h4 class="ap-ddg">Pantalla</h4>' + tpl('opc') + (cfg ? grO('Inici', opcs('inici').filter(function (o) { return o.n === 'El teu nom'; })) + ddOrdre(cfg) : '<h4 class="ap-ddg">Inici</h4><p class="ap-m" data-pagc>Carregant les opcions…</p>'), function (s) { if (cfg) { ddOrdreViu(s); opcLliga(s); tdFresc(); } else demanaTD(s); });
   }
   // Demana les opcions i torna a pintar la pantalla; si no es pot, ho diu al seu lloc
-  function demanaTD(s) { var ko = function () { var c = s.querySelector('[data-pagc]'); if (c) c.textContent = 'Aquestes opcions requereixen connexió amb l\'script.'; }; tuRun('taules', [], function (r) { if (r && r.cfg) TD = r; if (s.isConnected && TD && TD.cfg) pagPinta(); else ko(); }, ko); }
+  function demanaTD(s) { var ko = function () { var c = s.querySelector('[data-pagc]'); if (c) c.textContent = 'Aquestes opcions requereixen connexió amb l\'script.'; }; tdDemana(function (r) { if (r && r.cfg) tdPosa(r); if (s.isConnected && TD && TD.cfg) pagPinta(); else ko(); }, ko); }
   function grO(t, l) { return l.length ? (t ? '<h4 class="ap-ddg">' + t + '</h4>' : '') + '<div class="ap-grp">' + l.map(ddOpcio).join('') + '</div>' : ''; }
   function pgOpc(titol, g) { if (pagTD(titol)) obrePag(titol, grO('', opcs(g)) || '<p class="ap-m">Actualitza l\'script.</p>', opcLliga); }
   function pgAsg() {
@@ -2658,24 +2769,34 @@ function appClient() {
   function obreCarpeta(sg) { var u = carpDe((window.__apJ || {}).enllacos, sg); if (u) window.open(u, '_blank', 'noopener,noreferrer'); else fullCarp(sg); }
   window.apObreCarpeta = obreCarpeta;
   // Desa (o treu, si és buit) l'enllaç d'una assignatura («» = la general). Només toca la seva fila d'Enllaços del full: res del Drive ni de l'OneDrive
+  // Es veu a l'instant (fet) i s'envia per darrere; ko: no s'ha pogut i tot torna a ser com abans
   function desaCarp(sg, u, fet, ko) {
-    var J = window.__apJ || {}, hi = (J.enllacos || []).some(function (x) { return carpEs(x) && String(x.url).split(CARP_MARCA).pop() === carpK(sg); }), nom = sg ? 'Carpeta · ' + sg : 'Carpeta general', v = [nom, u + CARP_MARCA + carpK(sg), ''];
-    var acaba = function () { var f = function (j) { j.enllacos = (j.enllacos || []).filter(function (x) { return !carpEs(x) || String(x.url).split(CARP_MARCA).pop() !== carpK(sg); }).concat(u ? [{ nom: nom, url: v[1], ini: false }] : []); }; f(J); posaCache(f); window.apPendPinta = 1; window.apPerfilNou = Date.now(); vib(); fet(); };
-    var err = function (e) { ko(ntErr(e)); }, meves = function () { return ((TD && TD.t && TD.t['Enllaços']) || []).filter(function (r) { return carpEs({ url: r.v[1] }) && String(r.v[1]).split(CARP_MARCA).pop() === carpK(sg); }); };
-    var envia = function () {
-      var l = meves(), r = l[l.length - 1]; if (r && r.pend) { ko('Pendent d\'enviar. Espera a tenir connexió.'); return; }
-      if (!u) { if (!r) { acaba(); return; } tuRun('esborraFila', ['Enllaços', r.f, r.v], function () { TD.t['Enllaços'] = TD.t['Enllaços'].filter(function (x) { return x !== r; }).map(function (x) { if (x.f > r.f) x.f--; return x; }); envia(); }, err); return; }
-      if (r && r.v[1] === v[1]) { acaba(); return; }
-      tuRun('desaFila', ['Enllaços', r ? r.f : 0, r ? r.v : [], v], function (res) { var cua = res === true; if (r) { r.v = v; if (cua) r.pend = 1; } else if (TD && TD.t) (TD.t['Enllaços'] = TD.t['Enllaços'] || []).push({ f: cua ? -1 : res && res.f, v: v, pend: cua ? 1 : 0 }); acaba(); }, err); };
-    if ((TD && TD.t) || (!hi && u)) { envia(); return; }
-    if (navigator.onLine === false) { ko('Sense connexió'); return; }
-    tuRun('taules', [], function (t) { if (!t || !t.t) { ko('Actualitza l\'script'); return; } TD = t; envia(); }, function () { ko('No s\'han pogut llegir les dades'); });
+    var es = function (x) { return carpEs(x) && String(x.url).split(CARP_MARCA).pop() === carpK(sg); }, J = window.__apJ || {}, ab = (J.enllacos || []).filter(es), nom = sg ? 'Carpeta · ' + sg : 'Carpeta general', v = [nom, u + CARP_MARCA + carpK(sg), ''];
+    var posa = function (l) { var f = function (j) { j.enllacos = (j.enllacos || []).filter(function (x) { return !es(x); }).concat(l); }; if (window.__apJ) f(window.__apJ); posaCache(f); window.apPendPinta = 1; window.apPerfilNou = Date.now(); };
+    if (!enlPot(es, ab.length || !u, ko)) return; posa(u ? [{ nom: nom, url: v[1], ini: false }] : []); vib(); fet(); enlDesa(es, u ? function () { return v; } : null, !ab.length && !!u, function (e) { posa(ab); ko(perQue(e), 1); });
+  }
+  // Una fila de la pestanya Enllaços del full, buscada pel que hi ha a l'enllaç (carpeta o espai de comunicació)
+  function enlFiles(es) { return ((TD && TD.t && TD.t['Enllaços']) || []).filter(function (r) { return es({ url: r.v[1] }); }); }
+  function enlPot(es, cal, ko) { if (enlFiles(es).some(function (r) { return r.pend; })) { ko('Pendent d\'enviar. Espera a tenir connexió.'); return false; } if (cal && !(TD && TD.t) && navigator.onLine === false) { ko('Sense connexió'); return false; } return true; }
+  // nou(fila): els valors; null: es treu. sola: no hi és, no cal llegir les taules abans. Si el full ha canviat, es torna a llegir i es prova un altre cop
+  function enlDesa(es, nou, sola, ko, cop) {
+    var N = 'Enllaços', err = function (e) { if (cop || !/ha canviat|ja no existeix/.test(String(e))) { ko(e); return; } llegeix(1); }, llegeix = function (c) { TD_T = 0; tdDemana(function (t) { if (!t || !t.t) { ko('acció'); return; } tdPosa(t); enlDesa(es, nou, 0, ko, c); }, ko); };
+    if (!(TD && TD.t)) { if (sola) mtFila({ nom: N, f: mtId(), v: [], n: nou(null), ko: ko }); else llegeix(cop); return; }
+    var l = enlFiles(es), r = l[l.length - 1];
+    if (!nou) { l.slice().reverse().forEach(function (x) { var i = TD.t[N].indexOf(x), op; TD.t[N].splice(i, 1); tdDesa(); op = mtFila({ nom: N, f: x.f, v: x.v, ko: function (e) { x.f = op.f; TD.t[N].splice(i, 0, x); tdDesa(); err(e); } }); }); return; }
+    var n = nou(r && r.v), v0 = r && r.v, nv = !r; if (r && r.v[0] === n[0] && r.v[1] === n[1]) return; if (nv) { r = { f: mtId(), v: n }; (TD.t[N] = TD.t[N] || []).push(r); } else r.v = n; tdDesa();
+    var op = mtFila({ nom: N, f: r.f, v: v0 || [], n: n, ok: function (res, c) { r.f = op.f; if (c) r.pend = 1; else if (res.v && r.v === n) r.v = res.v; tdDesa(); }, ko: function (e) { if (nv) TD.t[N] = TD.t[N].filter(function (x) { return x !== r; }); else r.v = v0; tdDesa(); err(e); } });
+  }
+  // sh: el full obert, si n'hi ha
+  function carpEnvia(sg, u, sh) {
+    desaCarp(sg, u, function () { var f = function () { if (window.apRepinta && !$('.ap-pag')) window.apRepinta(); window.apToast('Carpeta desada', 'OBRE', function () { obreCarpeta(sg); }); }; if (sh) fullFet(sh, f); else f(); },
+      function (t, enviat) { if (!enviat) { toast(t); return; } if (window.apRepinta) window.apRepinta(); window.apToast('No s\'ha desat: ' + t, 'Torna-hi', function () { window.__apC.carpEnvia(sg, u); }); });
   }
   function fullCarp(sg) {
     var as = {}; try { as = JSON.parse($('script[data-asg]').textContent)[String(sg || '').toUpperCase()] || {}; } catch (e) {}
-    obreFull('<h3>' + esc(sg ? 'Carpeta · ' + sg : 'Carpeta general') + '</h3><p>' + esc(CARP_COM) + '</p><label class="lb" for="carpu">Enllaç de la carpeta</label><input class="ap-in" id="carpu" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1500" placeholder="https://…"><div class="ap-fb">' + (as.carpDrv ? '<a class="ap-eb" target="_blank" rel="noopener noreferrer" href="' + esc(as.carpDrv) + '">Obre la de Drive</a>' : '<small></small>') + '<button type="button" class="ap-eb pl">Desa</button></div>', function (s) {
+    obreFull('<h3>' + esc(sg ? 'Carpeta · ' + sg : 'Carpeta general') + '</h3><p>' + esc(CARP_COM) + '</p><label class="lb" for="carpu">Enllaç de la carpeta</label><input class="ap-in" id="carpu" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1500" placeholder="https://…"><div class="ap-fb">' + (as.carpDrv ? '<a class="ap-eb" target="_blank" rel="noopener noreferrer" href="' + esc(as.carpDrv) + '">Obre la de Drive</a>' : '<small></small>') + '<button type="button" class="ap-eb pl" data-auto>Desa</button></div>', function (s) {
       var i = s.querySelector('#carpu'), b = s.querySelector('button.pl');
-      b.onclick = function () { var u = carpURL(i.value); if (!u) { toast(carpMal(i.value)); i.focus(); return; } b.disabled = true; desaCarp(sg, u, function () { tancaIDespres(function () { if (window.apRepinta && !$('.ap-pag')) window.apRepinta(); (window.apToast || toast)('Carpeta desada', 'OBRE', function () { obreCarpeta(sg); }); }); }, function (t) { b.disabled = false; toast(t || 'No s\'ha pogut desar'); }); };
+      b.onclick = function () { if (s.__auto && !i.value.trim()) { s.__brut = 0; return; } var u = carpURL(i.value); if (!u) { toast(carpMal(i.value)); i.focus(); return; } carpEnvia(sg, u, s); };
     });
   }
   function carpMal(t) { return String(t).trim().length > 460 ? 'L\'enllaç és massa llarg. Utilitza «Copia l\'enllaç»' : String(t).trim() ? 'Ha de ser un enllaç https://' : 'Enganxa l\'enllaç de la carpeta'; }
@@ -2684,7 +2805,8 @@ function appClient() {
     obrePag('Carpetes', '<p class="ap-m">' + esc(CARP_COM) + '</p><h4 class="ap-ddg">Assignatures</h4><div class="ap-grp">' + l.map(function (x) { return f(x, x); }).join('') + '</div><h4 class="ap-ddg">Drecera de l\'Inici</h4><div class="ap-grp">' + f('', 'Carpeta general') + '</div>', function (s) {
       // D'una en una: cada desada pot moure les files del full
       var cua = [], fent = 0, seg = function () { var i = cua.shift(); if (!i) { fent = 0; return; } fent = 1; var sg = i.dataset.cps, abans = i.defaultValue, t = i.value.trim(), u = carpURL(t); if (t && !u) { i.setAttribute('aria-invalid', 'true'); toast(carpMal(t)); seg(); return; } i.removeAttribute('aria-invalid'); if (u === abans) { i.value = u; seg(); return; }
-        desaCarp(sg, u, function () { var toc = i.value.trim() !== t ? i.value : u; i.defaultValue = u; i.value = toc; toast(u ? 'Desat' : 'Enllaç tret', abans ? 'Desfés' : '', abans ? function () { i.value = abans; cua.push(i); if (!fent) seg(); } : null); seg(); }, function (e) { if (i.value.trim() === t) i.value = abans; toast(e || 'No s\'ha pogut desar'); seg(); }); };
+        desaCarp(sg, u, function () { var toc = i.value.trim() !== t ? i.value : u; i.defaultValue = u; i.value = toc; toast(u ? 'Desat' : 'Enllaç tret', abans ? 'Desfés' : '', abans ? function () { i.value = abans; cua.push(i); if (!fent) seg(); } : null); seg(); }, function (e, enviat) { if (i.value.trim() === t || i.value === u) i.value = abans; i.defaultValue = abans; if (!enviat) { toast(e || 'No s\'ha pogut desar'); seg(); return; }
+          window.apToast('No s\'ha desat: ' + e, 'Torna-hi', function () { i.value = u; if (i.isConnected) { cua.push(i); if (!fent) seg(); } else desaCarp(sg, u, function () {}, function (x) { toast('No s\'ha desat: ' + x); }); }); }); };
       s.querySelectorAll('[data-cps]').forEach(function (i) { i.onchange = function () { if (cua.indexOf(i) < 0) cua.push(i); if (!fent) seg(); }; });
     });
   }
@@ -2696,7 +2818,7 @@ function appClient() {
       '<h4 class="ap-ddg">Agenda</h4><div class="ap-grp"><div class="ap-ddo in"><label for="agini"><b>Vista en obrir</b><small class="ap-ddhelp">En aquest aparell</small></label><select class="ap-in ap-ddsel" id="agini">' +
       [['', 'L\'última'], ['plan', 'Llista'], ['dia', 'Dia'], ['set', 'Setmana'], ['mes', 'Mes']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === v ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div></div>', function (s) {
       s.querySelector('#agini').onchange = function () { desa('agIni', this.value); toast('Desat'); };
-      if (cfg) opcLliga(s); else demanaTD(s); });
+      if (cfg) { opcLliga(s); tdFresc(); } else demanaTD(s); });
   }
   // La vista triada per obrir l'Agenda. Buit: la de l'última vegada
   var agLlest = 0;   // en muntar la pantalla (també en un repintat) no es canvia de vista
@@ -2718,7 +2840,7 @@ function appClient() {
     var l = opcs('tasq').concat(opcs('Google (calendaris, Tasks i Drive)'), opcs('Altres')), av = grO('', l), n = l.length, jaTD = !!(TD && TD.cfg);
     obrePag('Sistema', vistBox(['est']) + tpl('est') + '<h4 class="ap-ddg">Avançat</h4><div class="ap-grp"><details class="ap-fd" data-avan><summary class="ap-fil"><span class="x"><b>Tasques, calendaris i còpies</b></span>' + (n ? '<span class="n">' + n + '</span>' : '') + '</summary><div data-avanb>' + (av || '<p class="ap-m">Carregant…</p>') + '</div></details></div>', function (s) {
       opcLliga(s); var dv = s.querySelector('[data-avan]'); if (window.__apAvan) dv.open = true;
-      dv.addEventListener('toggle', function () { window.__apAvan = dv.open; if (!dv.open || jaTD) return; jaTD = true; tuRun('taules', [], function (r) { if (r && r.cfg) TD = r; if (s.isConnected) pagPinta(); }, function () { jaTD = false; var c = s.querySelector('[data-avanb]'); if (c) c.innerHTML = '<p class="ap-m">Aquestes opcions requereixen connexió amb l\'script.</p>'; }); });
+      dv.addEventListener('toggle', function () { window.__apAvan = dv.open; if (!dv.open || jaTD) return; jaTD = true; tdDemana(function (r) { if (r && r.cfg) tdPosa(r); if (s.isConnected) pagPinta(); }, function () { jaTD = false; var c = s.querySelector('[data-avanb]'); if (c) c.innerHTML = '<p class="ap-m">Aquestes opcions requereixen connexió amb l\'script.</p>'; }); });
       var vr = s.querySelector('[data-ver]'); if (vr) vr.textContent = (window.APP_VER || 'web') + (window.APP_VER ? ' · ' + (window.APP_NOTA || '') : '');
       if (window.apPendents) window.apPendents(); if (window.apVersio) window.apVersio();
       var arreglats = {};   // FO1: el que s'acaba d'arreglar des d'aquí
@@ -2734,7 +2856,7 @@ function appClient() {
               (!x.ok && x.fx ? '<button type="button" class="ap-eb pl" data-fx="' + esc(x.fx) + '" data-fxt="' + esc(x.t) + '">' + esc(x.bt || 'Corregeix l\'error') + '</button>' : '') + '</div>'; }).join('') + '</section>';
           [].forEach.call(box.querySelectorAll('[data-fx]'), function (f) { f.onclick = function () {
             var txt = f.textContent; f.disabled = true; f.textContent = 'Corregint…';
-            tuRun('arregla', [f.dataset.fx], function () { vib(); arreglats[f.dataset.fxt] = 1; revisaAra(); if (window.apRecarrega) setTimeout(window.apRecarrega, 1500); }, function (er) { f.disabled = false; f.textContent = txt; toast(/(actualitzar|Actualitza) l'script/.test(String(er)) ? 'Actualitza l\'script per corregir l\'error' : String(er || '').slice(0, 110) || 'No s\'ha pogut corregir'); });
+            tuRun('arregla', [f.dataset.fx], function () { vib(); arreglats[f.dataset.fxt] = 1; revisaAra(); recFons(1500); }, function (er) { f.disabled = false; f.textContent = txt; toast(/(actualitzar|Actualitza) l'script/.test(String(er)) ? 'Actualitza l\'script per corregir l\'error' : String(er || '').slice(0, 110) || 'No s\'ha pogut corregir'); });
           }; });
         }, function (e) { b.disabled = false; box.innerHTML = '<p class="ap-m">' + esc(/acció|(actualitzar|Actualitza) l'script/.test(String(e && (e.message || e))) ? 'L\'script no està actualitzat: enganxa la versió nova i tria Nueva versión.' : 'No s\'ha pogut connectar amb l\'script.') + '</p>'; });
       };
@@ -2864,9 +2986,10 @@ function appClient() {
     try { if (window.__apJ) window.__apJ.aval = av; } catch (x) {}
     try { var d = JSON.parse(localStorage.getItem('uab_d')); if (d) { d.aval = av; localStorage.setItem('uab_d', JSON.stringify(d)); campRefes(); } } catch (x) {}
   }
+  function avCanvia(fn) { desaAv(fn(R6().av || [])); }
   function ntRepinta(sg) {
-    var K = ntKey(sg), el = $('[data-nsec="' + K + '"]'), r = R6();
-    if (el) { var fsK = (r.av || []).filter(function (x) { return ntKey(x.v[0]) === K; }), sm = simDe(K); el.innerHTML = sm && fsK.length ? ntSim(fsK, sm, esc, simX(K, r)) : ntCos(fsK, el.dataset.nsg || sg, esc, { ra: r.ra || null, rec: (r.rc || {})[K], ev: r.ev, es: r.es }); }
+    var K = ntKey(sg), el = $('[data-nsec="' + K + '"]'), r = R6(), fo = document.activeElement, fN = el && fo && el.contains(fo) && fo.dataset.nota, fV = fN && fo.value;
+    if (el) { var fsK = (r.av || []).filter(function (x) { return ntKey(x.v[0]) === K; }), sm = simDe(K); el.innerHTML = sm && fsK.length ? ntSim(fsK, sm, esc, simX(K, r)) : ntCos(fsK, el.dataset.nsg || sg, esc, { ra: r.ra || null, rec: (r.rc || {})[K], ev: r.ev, es: r.es }); if (fN && (fo = el.querySelector('[data-nota="' + fN + '"]'))) { fo.focus({ preventScroll: true }); if (fo.value !== fV) fo.value = fV; } }
     $$('[data-nres="' + K + '"]').forEach(function (x) { x.textContent = ntRes((r.av || []).filter(function (q) { return ntKey(q.v[0]) === K; }), r.ra || null); });
     $$('[data-ngran="' + K + '"]').forEach(function (x) { var M5 = ntMitjana((r.av || []).filter(function (q) { return ntKey(q.v[0]) === K; })).m; x.hidden = M5 == null; x.firstChild.textContent = ntTxt(M5); });
     espRepinta();
@@ -2898,25 +3021,28 @@ function appClient() {
     var ra = R6().ra; if (!ra) return '';
     var K = ntKey(sg), de = function (av) { return ntRec(av.filter(function (r) { return ntKey(r.v[0]) === K; }), ra).on; }, a = de(av0), b = de(av1);
     if (a === b) return '';
-    if (window.apRecarrega) setTimeout(window.apRecarrega, 900);
     return b ? ' · recuperació activada' : ' · recuperació no necessària';
   }
   function ntDesa(row, nous, ok, ko) {
     var W0 = ((R6().av || [])[0] || { v: nous }).v.length; if (W0 < 8 && !nous[5] && !nous[6]) nous = nous.slice(0, W0);   // script antic: 5 columnes
     else if (nous.length > 8 && !(R6().nc >= 9)) nous = nous.slice(0, 8);   // script 4.3: encara sense la columna «Comentari"
-    tuRun('desaFila', ['Avaluació', row ? row.f : 0, row ? row.v : null, nous], function (res) {
-      var av = R6().av || [], v = res && res.v ? res.v : nous, av0 = av;
-      var pend = !row && !(res && res.f);
-      if (row) av = av.map(function (r) { return r.f === row.f ? { f: r.f, v: v } : r; }); else av.push({ f: pend ? 'q' + Date.now() : res.f, v: v });
-      desaAv(av); ntRepinta(nous[0]); if (ok) ok(pend, recCanvi(av0, av, nous[0]));
-    }, function (er) { toast(ntErr(er)); if (ko) ko(); });
+    // Es veu a l'instant i s'envia per darrere; si no es pot, torna el que hi havia
+    var av0 = R6().av || [], id = row ? row.f : 'q' + mtId(), V = JSON.stringify(nous), av = row ? av0.map(function (r) { return r.f === row.f ? { f: r.f, v: nous } : r; }) : av0.concat([{ f: id, v: nous }]), rc = recCanvi(av0, av, nous[0]), C = function () { return window.__apC; };
+    desaAv(av); ntRepinta(nous[0]); if (ok) ok(navigator.onLine === false, rc);
+    var op = mtFila({ nom: 'Avaluació', f: id, v: row ? row.v : [], n: nous, ok: function (res, cua) {
+      var v = !cua && res.v ? res.v : nous; C().avCanvia(function (l) { return l.map(function (r) { return r.f !== id && r.f !== op.f ? r : { f: op.f, v: JSON.stringify(r.v) === V ? v : r.v }; }); }); if (id !== op.f || JSON.stringify(v) !== V) C().ntRepinta(nous[0]);
+      if (TD && TD.t && op.f > 0) { var lT = TD.t['Avaluació'] = TD.t['Avaluació'] || [], x = lT.filter(function (r) { return r.f === op.f; })[0]; if (x) x.v = v; else lT.push({ f: op.f, v: v }); tdDesa(); } if (rc) recFons(900);
+    }, ko: function (er) {
+      C().avCanvia(function (l) { return row ? l.map(function (r) { return r.f === op.f && JSON.stringify(r.v) === V ? { f: r.f, v: op.v } : r; }) : l.filter(function (r) { return r.f !== id; }); }); C().ntRepinta(nous[0]);
+      window.apToast('No s\'ha desat: ' + perQue(er), 'Torna-hi', function () { C().ntDesa(row ? { f: op.f, v: op.v } : null, nous, function (p, x) { window.apToast('Desat' + (x || '')); }); }); if (ko) ko();
+    } });
   }
   R.addEventListener('change', function (e) {
     var ip = e.target.closest && e.target.closest('[data-nota]'); if (!ip) return;
     var row = (R6().av || []).filter(function (r) { return String(r.f) === ip.dataset.nota; })[0]; if (!row) return;
     var v = ip.value.trim().replace(',', '.'); if (v !== '' && (isNaN(+v) || +v < 0 || +v > 10)) { toast('La nota ha de ser entre 0 i 10'); ip.value = nf(row.v[4]); return; }
-    var nous = row.v.slice(); while (nous.length < 8) nous.push(''); nous[4] = v; ip.disabled = true;
-    ntDesa(row, nous, function (pend, rc) { toast((v === '' ? 'Nota esborrada' : 'Nota desada') + (rc || '')); vib(); }, function () { ip.disabled = false; ip.value = nf(row.v[4]); });
+    var nous = row.v.slice(); while (nous.length < 8) nous.push(''); nous[4] = v;
+    setTimeout(function () { ntDesa(row, nous, function (pend, rc) { toast((v === '' ? 'Nota esborrada' : 'Nota desada') + (rc || '')); vib(); }); }, 0);   // després que el focus hagi passat al camp següent
   });
   function fullNota(row, sg) {
     var v = row ? row.v.slice() : [sg, '', '', '', '', '', '', '']; while (v.length < 9) v.push('');
@@ -2928,7 +3054,7 @@ function appClient() {
       '<label class="lb">Parts: nom, valor i nota</label><div data-pl>' + ps.map(fp).join('') + '</div><button type="button" class="ap-eb" data-padd><span class="gi">' + gi('add', 1, 'var(--acc)', 18) + '</span>Afegeix una part</button><p class="ap-m" style="margin:8px 0 0" data-pm></p>' +
       (R6().nc >= 9 ? '<label class="lb" for="ntcm">Comentari del professorat</label><input class="ap-in" id="ntcm" data-e="c" maxlength="200" value="' + esc(String(v[8]).replace(/^'/, '')) + '" placeholder="Opcional, una línia">' : '') +
       '<details class="ap-ddav"><summary>Opcions</summary><label class="lb">Parts que compten (les millors)</label><input class="ap-in" data-e="N" inputmode="numeric" maxlength="2" value="' + esc(nf(v[6])) + '" placeholder="Totes"><label class="lb">Nota final de l\'activitat</label><input class="ap-in" data-e="d" inputmode="decimal" maxlength="5" value="' + esc(nf(v[4])) + '" placeholder="A partir de les parts"><p class="ap-ndt e" data-dd hidden></p><p class="ap-m">La nota final preval sobre les parts. «Valor»: 2 = compta el doble; buit = totes compten igual.</p></details>' +
-      '<div class="ap-fb">' + (row ? '<button type="button" class="ap-eb" data-del>Esborra</button>' : '<small>Sense pes, es desa però no computa</small>') + '<button type="button" class="ap-eb pl" data-ok>Desa</button></div>', function (s) {
+      '<div class="ap-fb">' + (row ? '<button type="button" class="ap-eb" data-del>Esborra</button>' : '<small>Sense pes, es desa però no computa</small>') + '<button type="button" class="ap-eb pl" data-ok data-auto>Desa</button></div>', function (s) {
       var pl = s.querySelector('[data-pl]'), g = function (k) { var i = s.querySelector('[data-e=' + k + ']'); return i.hidden ? '' : i.value.trim().replace(',', '.'); };
       // el que encara no té data de fer-se mostra el dia en lloc del camp; es torna a mirar en canviar un nom
       var posaDia = function (i, d, y) { i.hidden = !!y; d.hidden = !y; d.textContent = y ? ntDia(y) : ''; };
@@ -2942,16 +3068,19 @@ function appClient() {
       s.querySelector('[data-padd]').onclick = function () { var n = pl.querySelectorAll('.ap-pr').length + 1, t = document.createElement('div'); t.innerHTML = fp({ n: '', w: 1, v: null }); pl.appendChild(t.firstChild); prev(); var ins = pl.querySelectorAll('[data-pn]'); ins[ins.length - 1].focus(); };
       pl.addEventListener('click', function (e) { var x = e.target.closest('[data-px]'); if (x) { x.parentNode.remove(); prev(); } });
       s.querySelector('[data-ok]').onclick = function () {
-        var b = this, l = llegeix(), num = function (x, hi) { return x === '' || (!isNaN(+x) && +x >= 0 && +x <= hi); };
+        var l = llegeix(), num = function (x, hi) { return x === '' || (!isNaN(+x) && +x >= 0 && +x <= hi); };
         if (!g('n')) { toast('Falta el nom'); return; } if (!l) { toast('Hi ha un valor no vàlid'); return; }
         if (!num(g('p'), 100) || !num(g('m'), 10) || !num(g('d'), 10) || !(g('N') === '' || (/^\d+$/.test(g('N')) && +g('N') >= 1))) { toast('Revisa els valors'); return; }
         var cmE = s.querySelector('[data-e=c]'), nous = [v[0], s.querySelector('[data-e=n]').value.trim(), g('p'), g('m'), g('d'), cadena(l), g('N'), v[7] || '', cmE ? cmE.value.replace(/\s+/g, ' ').trim() : v[8] || ''];
-        b.disabled = true; ntDesa(row, nous, function (pend, rc) { vib(); toast(pend ? 'S\'enviarà quan hi hagi connexió' : 'Desat' + (rc || '')); tancaFull(); }, function () { b.disabled = false; });
+        fullFet(s); ntDesa(row, nous, function (pend, rc) { vib(); toast(pend ? 'S\'enviarà quan hi hagi connexió' : 'Desat' + (rc || '')); });
       };
-      var del = s.querySelector('[data-del]'); if (del) del.onclick = function () {
-        if (!del.dataset.s) { del.dataset.s = '1'; del.textContent = 'Torna a tocar per confirmar'; return; } del.disabled = true;
-        tuRun('esborraFila', ['Avaluació', row.f, row.v], function () { var av0 = R6().av || [], av = av0.filter(function (r) { return r.f !== row.f; }).map(function (r) { return r.f > row.f ? { f: r.f - 1, v: r.v } : r; }); desaAv(av); ntRepinta(v[0]); vib(); toast('Esborrada' + recCanvi(av0, av, v[0])); tancaFull(); }, function (er) { del.disabled = false; toast(ntErr(er)); });
-      };
+      var del = s.querySelector('[data-del]'); if (del) del.onclick = function () { segur(del, 'activitat', function () {
+        var av0 = R6().av || [], i0 = av0.map(function (r) { return r.f; }).indexOf(row.f), av = av0.filter(function (r) { return r.f !== row.f; }), rc = recCanvi(av0, av, v[0]), C = function () { return window.__apC; }, W = row.v;
+        var torna = function () { C().avCanvia(function (l) { l = l.slice(); if (!l.some(function (r) { return r.f === op.f; })) l.splice(i0, 0, { f: op.f, v: W }); return l; }); C().ntRepinta(v[0]); }, vol = 0, refa = function () { C().ntDesa(null, W, function () {}); };
+        desaAv(av); ntRepinta(v[0]); fullFet(s); vib();
+        var op = mtFila({ nom: 'Avaluació', f: row.f, v: row.v, ok: function () { if (vol) refa(); if (rc) recFons(900); }, ko: function (er) { torna(); if (!vol) window.apToast('No s\'ha esborrat: ' + perQue(er)); } });
+        toast('Activitat esborrada' + rc, 'Desfés', function () { if (op.fet === 1) refa(); else if (!op.fet) { if (op.viu) vol = 1; else { op.mort = 1; torna(); } } toast('Restaurada'); });
+      }); };
     });
   }
   // ---- CI9B i CI12B: seccions plegades de l'assignatura. Obertes de sortida, només les que tenen el clau (desat en aquest aparell);
@@ -3020,14 +3149,15 @@ function appClient() {
     var v = x.v, mh = v[5] === 'MH', pot = R6().xc >= 6;
     obreFull('<small class="k">Expedient' + (v[0] ? ' · ' + esc(v[0]) : '') + '</small><h3>' + esc(v[1]) + '</h3><label class="lb" for="exn">Nota final</label><input class="ap-in" id="exn" data-exn inputmode="decimal" maxlength="5" value="' + esc(nf(v[3])) + '" placeholder="Sense nota">' +
       (pot ? '<label class="ap-ddsw" data-mhl hidden><span>Matrícula d\'honor</span><input type="checkbox" role="switch" data-tmh' + (mh ? ' checked' : '') + '></label>' : '<p class="ap-m" data-mhl hidden>' + MH_VELL + '</p>') +
-      '<div class="ap-fb"><small>Es desa al full (Expedient)</small><button type="button" class="ap-eb pl" data-ok>Desa</button></div>', function (s) {
+      '<div class="ap-fb"><small>Es desa al full (Expedient)</small><button type="button" class="ap-eb pl" data-ok data-auto>Desa</button></div>', function (s) {
       var ip = s.querySelector('[data-exn]'); mhVeu(s, ip);
       s.querySelector('[data-ok]').onclick = function () {
-        var b = this, t = ip.value.trim().replace(',', '.'); if (t !== '' && (isNaN(+t) || +t < 0 || +t > 10)) { toast('La nota ha de ser entre 0 i 10'); return; }
+        var t = ip.value.trim().replace(',', '.'); if (t !== '' && (isNaN(+t) || +t < 0 || +t > 10)) { toast('La nota ha de ser entre 0 i 10'); return; }
         var nous = v.slice(), nn = t === '' ? '' : String(Math.round(+t * 100) / 100); nous[3] = nn; if (pot) { while (nous.length < 6) nous.push(''); nous[5] = mhVal(s) ? 'MH' : nous[5] === 'MH' ? '' : nous[5]; }
-        if (JSON.stringify(nous) === JSON.stringify(v)) { fullExped(); return; } b.disabled = true;
-        var desaX = function (de, a, ok, ko) { tuRun('desaFila', ['Expedient', x.f, de, a], function (res) { var r = res && res.v ? res.v : a; desaEx(x.f, r); vib(); ok(r); }, function (er) { toast(ntErr(er)); if (ko) ko(); }); };
-        desaX(v, nous, function (r) { fullExped(); toast(r[5] === 'MH' && !mh ? 'Matrícula d\'honor desada' : 'Desat', 'Desfés', function () { desaX(r, v, function () { if ($('.ap-sh:not(.out) [data-expc]')) fullExped(); toast('Desfet'); }); }); }, function () { b.disabled = false; });
+        var auto = s.__auto, obre = function () { if (!auto) fullExped(); }, refes = function () { if ($('.ap-sh:not(.out) [data-expc]')) fullExped(); }; s.__brut = 0;
+        if (JSON.stringify(nous) === JSON.stringify(v)) { obre(); return; }
+        var desaX = function (de, a) { desaEx(x.f, a); var op = mtFila({ nom: 'Expedient', f: x.f, v: de, n: a, ok: function (res, cua) { if (!cua && res.v) { window.__apC.desaEx(x.f, res.v); TD_T = 0; } vib(); }, ko: function (er) { window.__apC.desaEx(x.f, de); refes(); window.apToast('No s\'ha desat: ' + perQue(er), 'Torna-hi', function () { desaX(op.v, a); refes(); }); } }); };
+        desaX(v, nous); obre(); toast(nous[5] === 'MH' && !mh ? 'Matrícula d\'honor desada' : 'Desat', 'Desfés', function () { desaX(nous, v); refes(); toast('Desfet'); });
       };
     });
   }
@@ -3043,7 +3173,7 @@ function appClient() {
       ((r.tn || []).length ? '<h4 class="ap-ddg" style="margin:22px 0 2px">Tancades aquest curs</h4>' + r.tn.map(function (sg) { return '<div class="ap-xl"><div><b>' + esc(sg) + '</b><small>' + (mhDe(sg) ? 'Matrícula d\'honor · ja' : 'Ja') + ' no surt a l\'app</small></div><button type="button" class="ap-eb" data-reobre="' + esc(sg) + '">Reobre</button></div>'; }).join('') : ''), function (s) {
       [].forEach.call(s.querySelectorAll('[data-exf]'), function (d) { var o = function () { var x = ex.filter(function (q) { return String(q.f) === d.dataset.exf; })[0]; if (x) fullExpFila(x); }; d.onclick = o; d.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o(); } }; });
       var bt = s.querySelector('[data-tanca]'); if (bt) bt.onclick = function () { fullTanca(M); };
-      [].forEach.call(s.querySelectorAll('[data-reobre]'), function (b) { b.onclick = function () { b.disabled = true; tuRun('reobre', [b.dataset.reobre], function () { vib(); toast('Assignatura reoberta'); tancaFull(); if (window.apRecarrega) setTimeout(window.apRecarrega, 500); }, function (er) { b.disabled = false; toast(ntErr(er)); }); }; });
+      [].forEach.call(s.querySelectorAll('[data-reobre]'), function (b) { b.onclick = function () { b.disabled = true; tuRun('reobre', [b.dataset.reobre], function () { vib(); toast('Assignatura reoberta'); tancaFull(); recFons(500); }, function (er) { b.disabled = false; toast(ntErr(er)); }); }; });
     });
   }
   function fullTanca(M) {
@@ -3054,7 +3184,7 @@ function appClient() {
       s.querySelector('[data-ok]').onclick = function () {
         var b = this, l = [], bad = false; [].forEach.call(s.querySelectorAll('[data-ts]'), function (d) { if (!d.querySelector('[data-tc]').checked) return; var n = d.querySelector('[data-tn]').value.trim().replace(',', '.'), c = d.querySelector('[data-tk2]').value.trim().replace(',', '.'); if ((n !== '' && (isNaN(+n) || +n < 0 || +n > 10)) || (c !== '' && (isNaN(+c) || +c < 0 || +c > 60))) bad = true; l.push({ sg: d.dataset.ts, nota: n, cr: c, mh: mhVal(d), nom: (M.per.filter(function (a) { return a.s === d.dataset.ts; })[0] || {}).n || '' }); });
         if (!l.length) { toast('Marca almenys una assignatura'); return; } if (bad) { toast('Revisa els valors'); return; }
-        b.disabled = true; tuRun('tancaAssig', [l], function () { vib(); toast(l.length === 1 ? 'Assignatura tancada' : l.length + ' assignatures tancades'); tancaFull(); if (window.apRecarrega) setTimeout(window.apRecarrega, 500); }, function (er) { b.disabled = false; toast(ntErr(er)); });
+        b.disabled = true; tuRun('tancaAssig', [l], function () { vib(); toast(l.length === 1 ? 'Assignatura tancada' : l.length + ' assignatures tancades'); tancaFull(); recFons(500); }, function (er) { b.disabled = false; toast(ntErr(er)); });
       };
     });
   }
@@ -3149,23 +3279,28 @@ function appClient() {
     var fl = (r.fa || []).slice().sort(function (a, b) { return b.y.localeCompare(a.y); });
     obreFull('<div class="ap-ddh"><span class="gi">' + gi('how_to_reg', 0, 'var(--acc)', 24) + '</span><h3>Assistència</h3></div><p>Les faltes es registren a la fitxa de cada classe.</p>' + h +
       (fl.length ? '<h4 class="ap-ddg">Faltes registrades</h4>' + fl.map(function (f) { return '<div class="ap-r"><div class="x"><b>' + esc(f.t) + '</b><small>' + esc(dLl(f.y) + ' ' + MESOS_L[+f.y.slice(5, 7) - 1].toLowerCase() + ' · ' + hS(f.h || 2)) + '</small></div><button type="button" class="ap-eb" data-trf="' + esc(f.k) + '" data-y="' + esc(f.y) + '" data-s="' + esc(f.s) + '" data-t="' + esc(f.t) + '">Esborra</button></div>'; }).join('') : ''), function (s) {
-      s.querySelectorAll('[data-trf]').forEach(function (b) { b.onclick = function () { b.disabled = true; var id = b.dataset.trf.split('|')[0]; tuRun('falta', [id, b.dataset.y, b.dataset.s, b.dataset.t, false], function () { toast('Falta esborrada'); b.closest('.ap-r').remove(); if (window.apRecarrega) window.apRecarrega(); }, function () { b.disabled = false; toast('No s\'ha pogut esborrar'); }); }; });
+      s.querySelectorAll('[data-trf]').forEach(function (b) { b.onclick = function () { var f = (R6().fa || []).filter(function (x) { return x.k === b.dataset.trf; })[0] || { k: b.dataset.trf, y: b.dataset.y, s: b.dataset.s, t: b.dataset.t, h: 2 }, l = b.closest('.ap-r'), p = l.parentNode, seg = l.nextSibling;
+        window.apPendPinta = 1; faltaFes(f, false, function (on) { if (on) p.insertBefore(l, seg); else l.remove(); }); l.remove(); }; });
     });
+  }
+  // Registra o esborra una falta: es veu a l'instant. veu(on): com queda a la pantalla
+  function faltaFes(f, on, veu) {
+    var posa = function (x) { var g = function (l) { return (l || []).filter(function (q) { return q.k !== f.k; }).concat(x ? [f] : []); }, sc = $('script[data-r6]'); try { var o = JSON.parse(sc.textContent); o.fa = g(o.fa); sc.textContent = JSON.stringify(o); } catch (e) {} posaCache(function (j) { j.faltes = g(j.faltes); }); };
+    var va = function (x, txt, desf) { posa(x); vib(); if (txt) toast(txt, desf ? 'Desfés' : '', desf); tuRun('falta', [f.k.split('|')[0], f.y, f.s, f.t, x, f.h || 2], function () { recFons(800); }, function (e) { posa(!x); veu(!x); window.apToast('No s\'ha desat: ' + perQue(e), 'Torna-hi', function () { veu(x); va(x, txt); }); }); };
+    va(on, on ? 'Falta registrada' : 'Falta esborrada', on ? null : function () { veu(true); va(true, 'Falta restaurada'); });
   }
   function fullAula(x) { obreFull('<div class="ap-amg" data-vistb style="margin:0;padding:0;border:0"><h3>' + esc(x.s) + '</h3><p>' + esc('Canvi d\'aula · ' + dLlarg(x.y) + ', ' + x.h) + '</p><p><b>' + esc(x.l) + '</b>' + (x.a ? ' (abans ' + esc(x.a) + ')' : '') + '</p>' + (x.i ? '<div class="ap-sb"><button type="button" class="ap-eb" data-vist="' + esc(JSON.stringify([x.i])) + '">Vist</button></div>' : '') + '</div>'); }
   // L'espai de comunicació: es desa com un enllaç més (pestanya Enllaços del full)
   function fullCom() {
     var J = window.__apJ || {}, c = (J.enllacos || []).filter(comEs)[0];
-    obreFull('<small class="k">Espai del Campus</small><h3>' + (c ? 'Edita l\'enllaç' : 'Afegeix l\'enllaç') + '</h3><p>Obre l\'espai al Campus i enganxa aquí la seva adreça.</p><label class="lb" for="comu">Adreça</label><input class="ap-in" id="comu" data-e="u" inputmode="url" autocomplete="off" spellcheck="false" maxlength="1500" placeholder="https://cv.uab.cat/…" value="' + esc(c ? comURL(c.url) : '') + '"><label class="lb" for="comn">Nom</label><input class="ap-in" id="comn" data-e="n" maxlength="60" autocomplete="off" value="' + esc(c ? c.nom : 'Comunicació') + '"><div class="ap-fb"><small>Es desa al full (Enllaços)</small><button type="button" class="ap-eb pl">Desa</button></div>', function (s) {
+    obreFull('<small class="k">Espai del Campus</small><h3>' + (c ? 'Edita l\'enllaç' : 'Afegeix l\'enllaç') + '</h3><p>Obre l\'espai al Campus i enganxa aquí la seva adreça.</p><label class="lb" for="comu">Adreça</label><input class="ap-in" id="comu" data-e="u" inputmode="url" autocomplete="off" spellcheck="false" maxlength="1500" placeholder="https://cv.uab.cat/…" value="' + esc(c ? comURL(c.url) : '') + '"><label class="lb" for="comn">Nom</label><input class="ap-in" id="comn" data-e="n" maxlength="60" autocomplete="off" value="' + esc(c ? c.nom : 'Comunicació') + '"><div class="ap-fb"><small>Es desa al full (Enllaços)</small><button type="button" class="ap-eb pl" data-auto>Desa</button></div>', function (s) {
       var b = s.querySelector('button.pl'), g = function (k) { return s.querySelector('[data-e=' + k + ']').value.trim(); };
-      b.onclick = function () { var u = comURL(g('u')), n = g('n').replace(/\s+/g, ' ') || 'Comunicació'; if (!u) { toast('L\'adreça ha de començar per https://cv.uab.cat/'); s.querySelector('[data-e=u]').focus(); return; } u += COM_MARCA; if (c && c.url === u && c.nom === n) { tancaFull(); return; }
-        b.disabled = true; var ko = function (t) { b.disabled = false; toast(t || 'No s\'ha pogut desar'); };
-        var envia = function (r) { tuRun('desaFila', ['Enllaços', r ? r.f : 0, r ? r.v : [], [n, u, r ? r.v[2] || '' : '']], function (res) { vib(); if (TD && TD.t && TD.t['Enllaços']) { var l = TD.t['Enllaços']; if (r) r.v = [n, u, r.v[2] || '']; else if (res && res.f) l.push({ f: res.f, v: [n, u, ''] }); else TD = null; }
-            posaCache(function (j) { j.enllacos = (j.enllacos || []).filter(function (x) { return !comEs(x); }).concat([{ nom: n, url: u, ini: !!(c && c.ini) }]); }); tancaIDespres(function () { if (window.apRepinta) window.apRepinta(); (window.apToast || toast)('Enllaç desat'); }); }, function (er) { ko(ntErr(er)); }); };
-        if (!c) { envia(null); return; }
-        // Per canviar-lo cal saber a quina fila del full és
-        if (navigator.onLine === false) { ko('Sense connexió'); return; }
-        tuRun('taules', [], function (t) { if (!t || !t.t) { ko('Actualitza l\'script'); return; } TD = t; var r = (TD.t['Enllaços'] || []).filter(function (x) { return comEs({ url: x.v[1] }); })[0]; if (r) envia(r); else envia(null); }, function () { ko('No s\'han pogut llegir les dades'); }); }; });
+      b.onclick = function () { if (s.__auto && !c && !g('u')) { s.__brut = 0; return; } var u = comURL(g('u')), n = g('n').replace(/\s+/g, ' ') || 'Comunicació'; if (!u) { toast('L\'adreça ha de començar per https://cv.uab.cat/'); s.querySelector('[data-e=u]').focus(); return; } u += COM_MARCA; if (c && c.url === u && c.nom === n) { fullFet(s); return; } comEnvia(n, u, s); }; });
+  }
+  function comEnvia(n, u, sh) {
+    var ab = ((window.__apJ || {}).enllacos || []).filter(comEs), posa = function (l) { var f = function (j) { j.enllacos = (j.enllacos || []).filter(function (x) { return !comEs(x); }).concat(l); }; if (window.__apJ) f(window.__apJ); posaCache(f); }, pinta = function () { if (window.apRepinta) window.apRepinta(); };
+    if (!enlPot(comEs, ab.length, toast)) return; posa([{ nom: n, url: u, ini: !!(ab[0] && ab[0].ini) }]); vib(); var f = function () { pinta(); window.apToast('Enllaç desat'); }; if (sh) fullFet(sh, f); else f();
+    enlDesa(comEs, function (v) { return [n, u, v ? v[2] || '' : '']; }, !ab.length, function (e) { posa(ab); pinta(); window.apToast('No s\'ha desat: ' + perQue(e), 'Torna-hi', function () { window.__apC.comEnvia(n, u); }); });
   }
   // NA7: últims canvis de «Les meves dades»
   function ddHist() { if (pagDalt() && pagDalt().id === 'hist') pagPinta(true); else pag('hist', ddHistP); }
@@ -3185,7 +3320,7 @@ function appClient() {
       if (!s0.isConnected) return; obrePag('Últims canvis', '<p>Els 25 últims canvis fets des de l\'app. Es poden desfer.</p><div class="ap-ddl">' +
         (h.length ? h.map(function (c) { var t = desc(c); return '<div class="ap-ddr" style="cursor:default"><span class="ap-dda ic">' + gi(c.op === 'esborra' ? 'delete' : c.op === 'nou' ? 'add' : 'edit', 0, 'var(--acc)', 20) + '</span><span class="x"><b>' + esc(t[0]) + '</b><small style="white-space:normal">' + esc(t[1]) + ' · ' + fa(c.ts) + '</small></span><button type="button" class="ap-ddt" data-dfz="' + c.ts + '">Desfés</button></div>'; }).join('') : '<p class="ap-m">Encara no hi ha cap canvi.</p>') +
         '</div>', function (s) {
-        s.querySelectorAll('[data-dfz]').forEach(function (b) { b.onclick = function () { b.disabled = true; b.textContent = 'Desfent…'; tuRun('desfesCanvi', [+b.dataset.dfz], function () { TD = null; toast('Desfet'); vib(); ddHist(); if (window.apRecarrega) setTimeout(function () { window.apRecarrega(); }, 1200); }, function (e) { b.disabled = false; b.textContent = 'Desfés'; toast(String(e && (e.message || e) || 'No s\'ha pogut desfer').slice(0, 90)); }); }; });
+        s.querySelectorAll('[data-dfz]').forEach(function (b) { b.onclick = function () { b.disabled = true; b.textContent = 'Desfent…'; tuRun('desfesCanvi', [+b.dataset.dfz], function () { tdOblida(); toast('Desfet'); vib(); ddHist(); recFons(1200); }, function (e) { b.disabled = false; b.textContent = 'Desfés'; toast(String(e && (e.message || e) || 'No s\'ha pogut desfer').slice(0, 90)); }); }; });
       });
     }, function () { var c = s0.isConnected && s0.querySelector('.bd'); if (c) c.innerHTML = '<p class="ap-m">No s\'ha pogut llegir l\'historial.</p>'; });
   }
@@ -3197,7 +3332,7 @@ function appClient() {
     var hi = +m[2] * 60 + (+m[3] || 0), hf = +m[4] * 60 + (+m[5] || 0), ara = new Date(), mi = ara.getHours() * 60 + ara.getMinutes();
     var k = (dw - d.getDay() + 7) % 7; if (k === 0 && mi >= hi) k = 7; d.setDate(d.getDate() + k);
     var y = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2), hh = Math.floor(hi / 60) + ':' + ('0' + hi % 60).slice(-2);
-    tuRun('creaEsdeveniment', ['Tutoria ' + o.sg + ' · ' + o.nom, y, hh, Math.max(15, hf - hi)], function () { vib(); toast('Tutoria al Calendar: ' + dataLlarga(y) + ' ' + hh); }, function () { toast('No s\'ha pogut afegir'); });
+    if (senseX()) return; perDarrere('creaEsdeveniment', ['Tutoria ' + o.sg + ' · ' + o.nom, y, hh, Math.max(15, hf - hi)], 'Tutoria al Calendar: ' + dataLlarga(y) + ' ' + hh, { no: 'No s\'ha afegit' });
   }
   R.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-nedit][role=button],[data-drn][role=button]')) { e.preventDefault(); e.target.click(); } });
   // ---- Clicks
@@ -3270,11 +3405,11 @@ function appClient() {
     if (e.target.closest('[data-prev]')) { fullRev(); return; }
     var nmo = e.target.closest('[data-nomsob]'); if (nmo) { if (nmo.closest('.ap-sh')) tancaIDespres(fullNoms); else fullNoms(); return; }
     if (e.target.closest('[data-pfe]')) { obrePg('dades'); return; }
-    var ft = e.target.closest('[data-festasca]'); if (ft) { ft.disabled = true; tuRun('fesTasca', [ft.dataset.festasca], function () { vib(); if (ft.closest('.ap-sh')) tancaFull(); toast('Tasca creada'); if (window.apRecarrega) setTimeout(window.apRecarrega, 500); }, function (er) { ft.disabled = false; var m = String(er && (er.message || er) || ''); toast(/acció/.test(m) ? 'Actualitza l\'script' : (m || 'No s\'ha pogut completar').slice(0, 90)); }); return; }
+    var ft = e.target.closest('[data-festasca]'); if (ft) { if (senseX()) return; var fsh = ft.closest('.ap-sh:not(.ap-pag)'); ft.disabled = true; if (fsh) fullFet(fsh); perDarrere('fesTasca', [ft.dataset.festasca], 'Tasca creada', { no: 'No s\'ha creat', ko: function () { ft.disabled = false; } }); return; }
     if (e.target.closest('[data-comed]')) { fullCom(); return; }
     if (e.target.closest('[data-proves]')) { fullProves(); return; }
     if (e.target.closest('[data-assist]')) { fullAssist(); return; }
-    var rcb = e.target.closest('[data-rec]'); if (rcb) { var on = rcb.dataset.on === '1'; rcb.disabled = true; tuRun('recupera', [rcb.dataset.rec, on], function () { toast(on ? 'Recuperació activada, amb recordatori' : 'Recuperació desactivada'); vib(); if (window.apRecarrega) window.apRecarrega(); tancaFull(); }, function () { rcb.disabled = false; toast('No s\'ha pogut canviar'); }); return; }
+    var rcb = e.target.closest('[data-rec]'); if (rcb) { var on = rcb.dataset.on === '1'; rcb.disabled = true; tuRun('recupera', [rcb.dataset.rec, on], function () { toast(on ? 'Recuperació activada, amb recordatori' : 'Recuperació desactivada'); vib(); recFons(300); tancaFull(); }, function () { rcb.disabled = false; toast('No s\'ha pogut canviar'); }); return; }
     // FO5: una sola manera d'actualitzar. Un toc comprova; mantenir premut (o Maj + toc) ho torna a llegir tot
     if (e.target.closest('[data-refresh]')) { if (lpFet) { lpFet = false; return; } if (window.apRecarrega) window.apRecarrega(e.shiftKey ? 'tot' : 'jo'); return; }
     if (e.target.closest('[data-cnobre]')) { fullCursNou(); return; }
@@ -3288,12 +3423,12 @@ function appClient() {
         window.apPerfilNou = Date.now(); if (window.apRepinta) window.apRepinta(); toast('Clau nova desada.' + (fora ? ' Els altres aparells han perdut l\'accés.' : '')); },
         function (why) { ck.disabled = false; delete ck.dataset.s; ck.textContent = ck.dataset.t; if (cp) cp.hidden = true; toast(why === 'acció' ? 'Actualitza l\'script per generar la clau' : why === 'xarxa' ? 'Sense connexió. No s\'ha aplicat cap canvi.' : why === 'pend' ? 'S\'ha interromput la connexió. El procés finalitzarà en tornar a obrir l\'app.' : 'No s\'ha pogut generar la clau. No s\'ha aplicat cap canvi.'); });
       return; }
-    var ga = e.target.closest('[data-gear]'); if (ga) { var st = $('[data-set]'); st.hidden = false; pfAvis(); var bx = st.querySelector('[data-setx]'); if (bx) bx.focus({ preventScroll: true }); if (hist) try { history.pushState({ ap: 'set' }, ''); } catch (x) {} return; }
+    var ga = e.target.closest('[data-gear]'); if (ga) { var st = $('[data-set]'); st.hidden = false; pfAvis(); tdFresc(); var bx = st.querySelector('[data-setx]'); if (bx) bx.focus({ preventScroll: true }); if (hist) try { history.pushState({ ap: 'set' }, ''); } catch (x) {} return; }
     if (e.target.closest('[data-setx]')) { $('[data-set]').hidden = true; if (window.apPendPinta && window.apRepinta) setTimeout(window.apRepinta, 200); if (hist && history.state && history.state.ap === 'set') try { ignPop = true; history.back(); } catch (x) {} return; }
     var ua = e.target.closest('[data-as]'); if (ua) { var key = 'as:' + ua.dataset.as, sp = $('[data-sub="' + key.replace(/"/g, '') + '"]'); if (sp) { var jaS = !!$('[data-sub]:not([hidden])') && cur() === 'uni'; $('[data-uim]').hidden = true; $$('[data-sub]').forEach(function (x) { x.hidden = x !== sp; }); if (ua.dataset.as) secMostra(sp, e.isTrusted); window.scrollTo(0, 0); if (hist && !(jaS && history.state && history.state.ap === 'sub')) try { history.pushState({ ap: 'sub' }, ''); } catch (x) {} } return; }
     var ub = e.target.closest('[data-uback]');
     if (ub) { uniInici(); if (hist && history.state && history.state.ap === 'sub') try { ignPop = true; history.back(); } catch (x) {} return; }
-    var op = e.target.closest('[data-op]'); if (op) { tuRun('opcio', [op.dataset.op, op.dataset.ov], function () { $$('[data-op="' + op.dataset.op + '"]').forEach(function (x) { x.classList.toggle('on', x === op); x.setAttribute('aria-pressed', x === op); }); window.apPerfilNou = Date.now(); toast('Desat'); if (window.apRecarrega) setTimeout(window.apRecarrega, 400); }); return; }
+    var op = e.target.closest('[data-op]'); if (op) { tuRun('opcio', [op.dataset.op, op.dataset.ov], function () { $$('[data-op="' + op.dataset.op + '"]').forEach(function (x) { x.classList.toggle('on', x === op); x.setAttribute('aria-pressed', x === op); }); window.apPerfilNou = Date.now(); toast('Desat'); recFons(400); }); return; }
   });
   R.addEventListener('change', function (e) {
     var c = e.target;
@@ -3358,10 +3493,10 @@ function appClient() {
     var bt = f.querySelector('button.pl'); bt.disabled = true;
     // La descripció i l'hora es desen a les notes; l'estrella fixa la tasca a l'Inici. Són crides a part: van també amb els scripts anteriors
     var no = [f.n.value.trim(), r.hora ? 'Hora: ' + r.hora : ''].filter(Boolean).join('\n'), st = $('[data-adst]', f).getAttribute('aria-pressed') === 'true', avis = function (er) { (window.apToast || toast)(er || 'No s\'ha pogut desar'); };
-    var ok = function (x) { netNou(f); desa('draft', ''); vib(); var tx = esdev ? 'Esdeveniment afegit al calendari' : rep && x && !x.rep ? 'Tasca afegida sense repetició: actualitza l\'script' : 'Tasca afegida' + (x && /^q\d+$/.test(x.id) ? ' · s\'enviarà quan hi hagi connexió' : '');
+    var ok = function (x) { netNou(f); desa('draft', ''); vib(); var tx = esdev ? 'Esdeveniment afegit al calendari' : rep && x && !x.rep ? 'Tasca afegida sense repetició: actualitza l\'script' : 'Tasca afegida' + (x && /^q\d+$/.test(x.id) && navigator.onLine === false ? ' · s\'enviarà quan hi hagi connexió' : '');
       if (!esdev && x && x.id) { if (no) tuRun('editaTasca', [x.id, { notes: no }], function () { if (window.apRepinta) window.apRepinta(); }, avis); if (st) tuRun('fixa', fixaArgs({ k: 't', id: x.id, t: x.titol || r.t, y: data }), null, avis); }
       tancaNou(function () { if (!esdev && window.apRepinta) window.apRepinta(); (window.apToast || toast)(tx); }); };
-    if (esdev) { if (!data) { bt.disabled = false; toast('Falta la data de l\'esdeveniment'); return; } tuRun('creaEsdeveniment', [r.t, data, r.hora || '', 60], ok, function () { bt.disabled = false; toast('No s\'ha pogut afegir'); }); }
+    if (esdev) { if (!data) { bt.disabled = false; toast('Falta la data de l\'esdeveniment'); return; } if (senseX()) { bt.disabled = false; return; } perDarrere('creaEsdeveniment', [r.t, data, r.hora || '', 60], '', { no: 'No s\'ha afegit' }); ok(true); }
     else tuRun('afegeixTasca', rep ? [r.t, data, rep] : [r.t, data || ''], ok, function (er) { bt.disabled = false; toast(er || 'No s\'ha pogut afegir'); });
   });
   // ---- Filtres (Z4)
@@ -3552,11 +3687,13 @@ function appClient() {
   })();
   // ---- Mantén premuda una pestanya (G5)
   var lp = null; $$('[data-tab]').forEach(function (b) { b.addEventListener('touchstart', function () { lp = setTimeout(function () { lp = 'fet'; vib(30); if (b.dataset.tab === 'tasques') { tab('tasques'); $('[data-obre]').click(); } else if (b.dataset.tab === 'agenda') { tab('agenda'); $('[data-ag=set]').click(); } else if (b.dataset.tab === 'inici') { tab('inici'); if ($('[data-cerca]') && !cercaOberta()) cercaObre(); } }, 550); }, { passive: true }); b.addEventListener('touchend', function (e) { if (lp === 'fet') e.preventDefault(); clearTimeout(lp); lp = null; }); });
+  // Les respostes que arriben després d'un repintat han de tocar la pantalla d'ara, no la d'abans
+  window.__apC = { tdOcupat: tdOcupat, pagTaules: pagTaules, ddRefes: ddRefes, ddFitxa: ddFitxa, avCanvia: avCanvia, ntRepinta: ntRepinta, ntDesa: ntDesa, desaEx: desaEx, carpEnvia: carpEnvia, comEnvia: comEnvia };
   // ---- Gest enrere (G4)
   // 4.6: de l'assignatura a l'Agenda, al dia (i la setmana) del proper que té data. L'«enrere» torna a l'assignatura
   onW(R, 'click', function (e) { var b = e.target.closest && e.target.closest('[data-vag]'); if (!b) return; if (S.sc) S.sc.agenda = 0; tab('agenda'); vesDia(b.dataset.vag >= dAvui() ? b.dataset.vag : dAvui()); });
   function uniInici() { var m = $('[data-uim]'); if (m) m.hidden = false; $$('[data-sub]').forEach(function (x) { x.hidden = true; }); window.scrollTo(0, 0); }
-  onW(window, 'popstate', function () { if (ignPop) { ignPop = false; return; } if ($('.ap-sh:not(.ap-pag):not(.out)')) { tancaFull(true); return; } if ($('.ap-nou.obre')) { tancaNou(null, true); return; } if (PAGS.length) { pagPop(); return; } if (cercaOberta() && cur() === 'inici' && !(history.state && history.state.ap === 'cerca')) { cercaPosa(false); return; } var st = $('[data-set]'); if (st && !st.hidden) { st.hidden = true; return; } var sO = $('[data-sub]:not([hidden])'); if (sO && cur() !== 'uni' && history.state && history.state.ap === 'sub') { tab('uni', true); $('[data-uim]').hidden = true; sO.hidden = false; return; } if (sO) { uniInici(); return; } if ($('.ap-pomo')) return; if (cur() !== 'inici') tab('inici', true); });
+  onW(window, 'popstate', function () { if (ignPop) { ignPop = false; return; } var shO = $('.ap-sh:not(.ap-pag):not(.out)'); if (shO) { if (!fullAuto(shO)) { try { history.pushState({ ap: 'full' }, ''); } catch (e) {} return; } tancaFull(true); return; } if ($('.ap-nou.obre')) { tancaNou(null, true); return; } if (PAGS.length) { pagPop(); return; } if (cercaOberta() && cur() === 'inici' && !(history.state && history.state.ap === 'cerca')) { cercaPosa(false); return; } var st = $('[data-set]'); if (st && !st.hidden) { st.hidden = true; return; } var sO = $('[data-sub]:not([hidden])'); if (sO && cur() !== 'uni' && history.state && history.state.ap === 'sub') { tab('uni', true); $('[data-uim]').hidden = true; sO.hidden = false; return; } if (sO) { uniInici(); return; } if ($('.ap-pomo')) return; if (cur() !== 'inici') tab('inici', true); });
   // ---- Capçalera gran que s'encongeix (DT B)
   onW(window, 'scroll', function () { R.classList.toggle('sc', window.scrollY > 30); }, { passive: true });
   // ---- Rellotge, barra de la classe i línia d'ara (Y3, Y4)
@@ -3630,12 +3767,23 @@ function appClient() {
 
 </script>
 <script>
-var APP_VER = '5.5', APP_NOTA = 'Revisar i corregir dates és instantani'; window.APP_VER = APP_VER; window.APP_NOTA = APP_NOTA;
+var APP_VER = '5.6', APP_NOTA = 'Tot respon a l\'instant i es desa sol'; window.APP_VER = APP_VER; window.APP_NOTA = APP_NOTA;
 var L = {get:function(k){try{return localStorage.getItem(k)}catch(e){return null}}, set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
 var URLA = L.get('uab_url'), CLAU = L.get('uab_k');
+// Línia de progrés: surt si fa més de 150 ms que hi ha feina. Si passa de 10 s, ho diu un cop
+var PRG = { n: 0, viu: 0, t: null, f: null, l: null, e: document.createElement('div'), x: document.createElement('div'), b: null };
+PRG.e.className = 'prg'; PRG.e.setAttribute('aria-hidden', 'true'); PRG.e.hidden = true; PRG.e.innerHTML = '<i></i>'; PRG.x.className = 'prgt'; PRG.x.setAttribute('role', 'status'); document.body.appendChild(PRG.e); document.body.appendChild(PRG.x);
+function prgMes() { PRG.n++; clearTimeout(PRG.f); if (PRG.viu) return; PRG.viu = 1; PRG.t = setTimeout(function () { PRG.e.hidden = false; }, 150); PRG.l = setTimeout(function () { PRG.x.textContent = 'Google encara hi treballa. Pots continuar.'; }, 10000); }
+function prgMenys() { PRG.n = Math.max(0, PRG.n - 1); if (PRG.n) return; clearTimeout(PRG.f); PRG.f = setTimeout(function () { PRG.viu = 0; clearTimeout(PRG.t); clearTimeout(PRG.l); PRG.e.hidden = true; PRG.x.textContent = ''; }, 120); }
+// El botó que s'acaba de tocar: si es queda apagat mentre s'espera, hi surt una rodeta
+document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('button'); PRG.b = b ? { b: b, t: Date.now() } : null; }, true);
+function prgBoto() { var o = PRG.b, b = o && Date.now() - o.t < 1000 ? o.b : null; if (!b) return function () {}; var t = setTimeout(function () { if (b.isConnected && b.disabled) b.classList.add('ap-fent'); }, 150); return function () { clearTimeout(t); b.classList.remove('ap-fent'); }; }
+// Escriptures en marxa: una càrrega que havia començat abans no ha de tornar enrere el que ja es veu
+var MUT = { n: 0, t: 0 }, MUTF = /^(desaFila|esborraFila|desaOpcio|falta|noFeina|fesTasca|afegeixEntrega|mouBloc|creaEsdeveniment|notaClasse)$/;
 function post(body, ms){
   var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function(){ ctl.abort(); }, ms || 45000) : null;
-  return fetch(URLA, {method:'POST', body: JSON.stringify(body), credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer', signal: ctl ? ctl.signal : undefined})
+  var bd = JSON.stringify(body), curt = bd.length < 20000 || (bd.length < 60000 && unescape(encodeURIComponent(bd)).length < 60000);   // curt: acaba d'arribar encara que es tanqui l'app
+  return fetch(URLA, {method:'POST', body: bd, keepalive: curt, credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer', signal: ctl ? ctl.signal : undefined})
     .then(function(r){ return r.text().then(function(t){ if (tm) clearTimeout(tm); try { return JSON.parse(t); } catch (e) { var er = new Error('nojson'); er.status = r.status; er.txt = t.slice(0, 300); throw er; } }); })
     .catch(function(e){ if (tm) clearTimeout(tm); throw e; });
 }
@@ -3650,7 +3798,7 @@ function errorPantalla(e) {
     '<p>Punts a revisar a l\'script:</p><ol><li>El codi enganxat és el de la darrera versió i està desat.</li><li><b>Implementar → Gestionar implementaciones</b> → llapis → <b>Nueva versión</b>, amb <b>Quién tiene acceso: Cualquier usuario</b>.</li><li><b>provaApp</b> s\'executa sense errors.</li></ol>' +
     '<button id="re">Torna-ho a provar</button> <button id="cl">Canvia l\'enllaç</button></div>';
   document.getElementById('re').onclick = function(){ location.reload(); };
-  document.getElementById('cl').onclick = function(){ pushFora(true); ['uab_url','uab_k','uab_d','uab_tn','uab_ed'].forEach(L.del); location.reload(); };
+  document.getElementById('cl').onclick = function(){ pushFora(true); ['uab_url','uab_k','uab_d','uab_td','uab_tn','uab_ed'].forEach(L.del); location.reload(); };
 }
 // Sense cobertura: les accions es guarden i s'envien soles (F5: si toques una tasca que encara no s'ha enviat, s'ajunta)
 var CUA_OK = { completaTasca: 1, desfes: 1, ajorna: 1, entregada: 1, afegeixTasca: 1, afegeixTasques: 1, espera: 1, editaTasca: 1, desaFila: 1, esborraFila: 1, desaOpcio: 1, falta: 1, recupera: 1, fixa: 1, editaDates: 1, vist: 1, amaga: 1 };
@@ -3662,19 +3810,20 @@ var enviant = false;
 // Una tasca feta sense connexió porta un identificador provisional («q…»): quan l'script diu el de debò, es canvia a la resta de la cua
 function canviaIds(q, de, a) { var id = function (v) { var n = de.indexOf(v); return n >= 0 && a[n] && a[n].id ? a[n].id : v; }; q.forEach(function (y) { y.a = (y.a || []).map(function (v) { return Array.isArray(v) ? v.map(function (o) { return o && typeof o === 'object' && o.id ? Object.assign({}, o, { id: id(o.id) }) : o; }) : id(v); }); }); try { var ed = JSON.parse(L.get('uab_ed') || '{}'), n = 0; Object.keys(ed).forEach(function (v) { if (id2(v) !== v) { ed[id2(v)] = ed[v]; delete ed[v]; n++; } }); if (n) L.set('uab_ed', JSON.stringify(ed)); } catch (e) {} function id2(v) { var n = de.indexOf(v); return n >= 0 && a[n] && a[n].id ? a[n].id : v; } }
 // l: número d'enviament d'una tasca nova. Si la resposta es perd i es torna a enviar, l'script no en fa una altra (un script antic no en fa cas)
-function cos(k, f, a, l) { var o = {k: k, f: f, a: a}; if (f === 'afegeixTasca' && l) o.l = l; return o; }
+function cos(k, f, a, l) { var o = {k: k, f: f, a: a, d: 1}; if (f === 'afegeixTasca' && l) o.l = l; return o; }
 function buidaCua() {
   var q = cua(); if (!q.length || !navigator.onLine || enviant) return; enviant = true;
   var x = q[0], kq = CLAU;
-  post(cos(kq, x.f, x.a, x.l || x.tmp)).then(function(r){
+  prgMes(); post(cos(kq, x.f, x.a, x.l || x.tmp)).then(function(r){ prgMenys(); if (r.d) feines(); return r; }, function (e) { prgMenys(); throw e; }).then(function(r){
     if (r.error === 'clau') { enviant = false; if (kq !== CLAU) buidaCua(); else clauRebutjada(); return; }   // enviat amb una clau que ja no és la d'ara: es torna a provar amb la bona
     if (r.error === 'acció' && x.f === 'editaDates') { var qv = cua(); qv.shift(); desaCua(datesUna(x.a[0]).concat(qv)); enviant = false; buidaCua(); return; }
-    if (r.error) toast2(r.error === 'acció' ? 'Actualitza l\'script: un canvi pendent no s\'ha pogut desar' : 'No s\'ha pogut desar un canvi pendent: ' + String(r.error).slice(0, 80));
+    if (r.error && x.f === 'afegeixTasca') toast2('No s\'ha pogut afegir «' + String(x.a[0]).slice(0, 60) + '»: ' + String(r.error).slice(0, 60)); else if (r.error) toast2(r.error === 'acció' ? 'Actualitza l\'script: un canvi pendent no s\'ha pogut desar' : 'No s\'ha pogut desar un canvi pendent: ' + String(r.error).slice(0, 80));
     var r2 = cua(); r2.shift();
-    if (x.f === 'afegeixTasca' && x.tmp && r.ok && r.ok.id) canviaIds(r2, [x.tmp], [r.ok]);
+    if (x.f === 'afegeixTasca' && x.tmp && r.ok && r.ok.id) { canviaIds(r2, [x.tmp], [r.ok]); TMPS[x.tmp] = r.ok.id;
+      try { var jt = JSON.parse(L.get('uab_d')); jt.tasques.forEach(function (t) { if (t.id === x.tmp) t.id = r.ok.id; if (t.parent === x.tmp) t.parent = r.ok.id; }); L.set('uab_d', JSON.stringify(jt)); } catch (e) {} recorda(x.f, x.a, r.ok); }
     if (x.f === 'afegeixTasques' && x.tmps && r.ok && r.ok.res) canviaIds(r2, x.tmps, r.ok.res);
-    desaCua(r2); enviant = false; if (r2.length) buidaCua(); else recarregaAviat(1000);
-  }).catch(function(){ enviant = false; });
+    desaCua(r2); enviant = false; if (r2.length) buidaCua(); else { recarregaAviat(1000); if (window.apTdPend) window.apTdPend(); }
+  }).catch(function(){ enviant = false; if (navigator.onLine) setTimeout(buidaCua, 8000); });   // no es perd: es queda a la cua i es torna a provar
 }
 // F3: després d'una acció no ho recarreguem tot a l'instant; esperem que acabis
 var tRec = null;
@@ -3720,17 +3869,26 @@ var RECENT = [], RECN = { editaTasca: 1, afegeixTasca: 1, afegeixTasques: 1, esp
 window.apSeg = function (g) { pegat('_seg', [g]); RECENT.push({ f: '_seg', a: [g], t: Date.now() }); };   // la següent d'una que es repeteix
 // Un canvi de dia o una tasca nova també s'han de tornar a aplicar si arriba una càrrega que havia començat abans
 function recorda(f, a, r) { if (!RECN[f]) return; RECENT.push({ f: f, a: a, r: r, t: Date.now() }); RECENT = RECENT.slice(-20); }
+// 5.6: el que l'script ha deixat per després (Google Calendar, horari…). Sense línia ni avisos; si no arriba, ho fa ell cada mitja hora
+var tFei = null, feiN = 0;
+function feines() { clearTimeout(tFei); tFei = setTimeout(function () { if (MUT.n && feiN++ < 6) { feines(); return; } feiN = 0; tFei = null; if (navigator.onLine && CLAU) post({ k: CLAU, f: 'feines', a: [] }, 300000).catch(function () {}); }, 1500); }
+document.addEventListener('visibilitychange', function () { if (document.hidden && tFei) { clearTimeout(tFei); tFei = null; if (navigator.onLine && CLAU) post({ k: CLAU, f: 'feines', a: [] }, 300000).catch(function () {}); } });
+// Una tasca que a la pantalla encara té el número provisional però que l'script ja ha creat
+var TMPS = {};
+function idBo(v) { return typeof v === 'string' && Object.prototype.hasOwnProperty.call(TMPS, v) ? TMPS[v] : v; }
 function tuRun(f, a, ok, ko) {
+  (a || []).forEach(function (v, i) { if (Array.isArray(v)) v.forEach(function (o) { if (o && o.id) o.id = idBo(o.id); }); else a[i] = idBo(v); });
   var q = cua(), tmpRef = (a || []).some(function (v) { return Array.isArray(v) ? v.some(function (o) { return o && /^q\d+$/.test(o.id); }) : typeof v === 'string' && /^q\d+$/.test(v); });
   if (PEG[f]) { pegat(f, a); RECENT.push({ f: f, a: a, t: Date.now() }); RECENT = RECENT.slice(-20); }
   var l = 'u' + Date.now() + Math.random().toString(36).slice(2, 10);
-  if (tmpRef || (q.length && CUA_OK[f])) { encua(f, a, ok, l); return; } // va darrere de les pendents
-  var kt = CLAU;
+  if (tmpRef || (q.length && CUA_OK[f]) || f === 'afegeixTasca') { encua(f, a, ok, l); return; } // va darrere de les pendents
+  var kt = CLAU, calla = !!(a && a.calla), mut = MUTF.test(f), bot = calla ? null : prgBoto(), fet = 0, fi = function () { if (fet) return; fet = 1; if (!calla) { prgMenys(); bot(); } if (mut) { MUT.n--; MUT.t = Date.now(); } };
+  if (!calla) prgMes(); if (mut) MUT.n++;
   post(cos(kt, f, a, l)).then(function(r){
     // Resposta «clau» a una petició feta amb la clau d'abans d'un canvi: es repeteix un cop amb la d'ara
     if (r.error === 'clau' && kt !== CLAU && CLAU) return post(cos(CLAU, f, a, l));
     return r;
-  }).then(function(r){ if (r.error === 'clau') clauRebutjada(); if (r.error) throw r.error; if (!PEG[f]) { pegat(f, a, r.ok); recorda(f, a, r.ok); } if (f === 'editaDates') datesKo(a, r.ok); if (ok) ok(r.ok); recarregaAviat(); }).catch(function(er){
+  }).then(function(r){ fi(); if (r.d) feines(); if (r.error === 'clau') clauRebutjada(); if (r.error) throw r.error; if (/^(comencaCurs|desfesCurs|tancaAssig|reobre|afegeixInfo|recupera)$/.test(f)) TD_T = 0; if (!PEG[f]) { pegat(f, a, r.ok); recorda(f, a, r.ok); } if (f === 'editaDates') datesKo(a, r.ok); if (ok) ok(r.ok); recarregaAviat(); }).catch(function(er){ fi();
     if (!navigator.onLine && CUA_OK[f]) { encua(f, a, ok, l); return; }
     if (f === 'editaDates' && er === 'acció') { desaCua(datesUna(a[0]).concat(cua())); buidaCua(); if (ok) ok(true); return; }   // script antic: s'envien una per una
     if (PEG[f]) { RECENT = RECENT.filter(function (o) { return o.a !== a; }); pegat({ completaTasca: 'desfes', entregada: 'desfesEntrega', esborraTasca: 'desfes', fixa: 'fixaNo', editaDates: 'datesNo' }[f] || 'x', a); if (f === 'amaga') pegat(f, [a[0], !a[1]]); }
@@ -3753,8 +3911,8 @@ function encua(f, a, ok, l) {
   if (f === 'afegeixTasca') { it.tmp = 'q' + Date.now(); it.l = l; }
   if (f === 'afegeixTasques') it.tmps = a[0].map(function (x, i) { return 'q' + (Date.now() * 100 + i); });
   var rs = resCua(it); q.push(it); desaCua(q); if (!PEG[f]) pegat(f, a, rs);
-  if (ok) ok(f === 'afegeixTasques' || f === 'editaTasca' ? rs : f === 'afegeixTasca' ? { id: it.tmp, titol: a[0], rep: rs.rep, nota: 'S\'enviarà en recuperar la connexió' } : true);
-  var o = document.querySelector('[data-off]'); if (o) o.innerHTML = '<div class="ap-bn">Sense connexió · ' + q.length + (q.length === 1 ? ' canvi pendent' : ' canvis pendents') + ' d\'enviar</div>';
+  if (ok) ok(f === 'afegeixTasques' || f === 'editaTasca' ? rs : f === 'afegeixTasca' ? { id: it.tmp, titol: a[0], rep: rs.rep, nota: navigator.onLine ? '' : 'S\'enviarà en recuperar la connexió' } : true);
+  var o = navigator.onLine ? null : document.querySelector('[data-off]'); if (o) o.innerHTML = '<div class="ap-bn">Sense connexió · ' + q.length + (q.length === 1 ? ' canvi pendent' : ' canvis pendents') + ' d\'enviar</div>';
   buidaCua();
 }
 window.addEventListener('online', buidaCua);
@@ -3850,7 +4008,7 @@ function clauRebutjada(forca) {
 }
 function fora(esborra) {
   foraClau = true;
-  if (esborra) { ['uab_k', 'uab_k2', 'uab_k2t', 'uab_d', 'uab_tn'].forEach(L.del); CLAU = null; try { caches.delete('uab-priv'); } catch (e) {} pushFora(false); }
+  if (esborra) { ['uab_k', 'uab_k2', 'uab_k2t', 'uab_d', 'uab_td', 'uab_tn'].forEach(L.del); CLAU = null; try { caches.delete('uab-priv'); } catch (e) {} pushFora(false); }
   config('La clau ja no és vàlida: se n\'ha generat una de nova des d\'un altre aparell o a l\'script. Si ho has fet tu, executa enllacApp a l\'script i enganxa aquí la clau nova. Si no, executa primer novaClau i després enllacApp.');
 }
 window.apClauNova = function (ok, ko) {
@@ -3967,8 +4125,8 @@ function carrega(forca) {
     else if (Date.now() - ultim < 60000) return; else forca = 'fons';                                              // després, en silenci fins que surti bé
   }
   else if ((!forca || forca === 'fons') && Date.now() - ultim < 60000) return; carregant = true; ultim = Date.now(); gira(true);
-  var tReq = Date.now();
-  var b = {k: CLAU, f: 'dades', u: location.origin + location.pathname, dv: dispositiu(), dn: nomAparell()};
+  var tReq = Date.now(), linia = forca === 'jo' || forca === 'tot' || forca === true; if (linia) prgMes();
+  var b = {k: CLAU, f: 'dades', d: 1, u: location.origin + location.pathname, dv: dispositiu(), dn: nomAparell()};
   var avuiL = avuiLocal();
   if (forca !== 'tot' && j0 && j0.ts && j0.sv && j0.avui === avuiL && !cua().length) b.ja = {ts: j0.ts, v: j0.sv};
   if (forca === 'dia' || !j0) espera('ja', forca === 'dia');   // amb dades a la pantalla, n'hi ha prou amb la icona que gira
@@ -3982,14 +4140,16 @@ function carrega(forca) {
       // 4.1: l'script diu si segueix viu; així l'avís «fa hores que no treballa» no surt (ni es queda) per error
       try { if (j0 && j0.estat && (j.batec != null || j.campus)) { var ab = !!document.querySelector('[data-aturat]'); if (j.campus) j0.estat.campus = j.campus; if (j.batec != null) j0.estat.batec = j.batec; j0.estat.vist = Date.now(); L.set('uab_d', JSON.stringify(j0)); var cal = !!j0.estat.campus && (Date.now() - j0.estat.campus > 3 * 36e5); if (ab !== cal || document.querySelector('[data-vell]')) pinta(j0); engega(j0); } } catch (e) {}
       marcaComprovat(); if (demanat && !desfesViu()) toast2('Dades actualitzades'); return; }
+    if (j.d) { delete j.d; feines(); }
     if (!pintable(j)) { if (j0) toast2('Les dades noves tenen un format inesperat. Es mantenen les anteriors.'); else errorPantalla({ message: 'nojson', txt: 'format' }); return; }
+    if (j0 && (!forca || forca === 'fons') && (MUT.n || MUT.t >= tReq)) { recarregaAviat(1500); return; }   // s'ha desat alguna cosa mentre arribava: es torna a llegir
     if (engegant && j.estat) j.estat._eng = 1;
     L.set('uab_d', JSON.stringify(j)); L.del('uab_chk');
     // El que s'ha marcat mentre arribava aquesta càrrega no ha de tornar enrere
     var rec = cua().filter(function (o) { return PEG[o.f] || RECN[o.f]; }).map(function (o) { return { f: o.f, a: o.a, r: resCua(o) }; }).concat(RECENT.filter(function (o) { return o.t >= tReq - 2000; })); if (rec.length) { rec.forEach(function (o) { pegat(o.f, o.a, o.r); }); try { j = JSON.parse(L.get('uab_d')) || j; } catch (e) {} }
     pinta(j); if (cua().length) buidaCua(); guardaSW(j); senseXarxa(false); engega(j); pushMira(); pushNeteja();
     if (demanat && !desfesViu()) toast2(forca === 'tot' ? 'Totes les dades rellegides' : 'Dades actualitzades');
-  }).catch(function(e){ if (forca === 'dia' && document.querySelector('.ap-pn')) senseXarxa(navigator.onLine === false ? 'Sense connexió a internet.' : 'No s\'ha pogut actualitzar.'); else errorPantalla(e); }).then(function(){ carregant = false; demanat = ''; gira(false); espera(false); miraVersio(); });
+  }).catch(function(e){ if (forca === 'dia' && document.querySelector('.ap-pn')) senseXarxa(navigator.onLine === false ? 'Sense connexió a internet.' : 'No s\'ha pogut actualitzar.'); else errorPantalla(e); }).then(function(){ if (linia) prgMenys(); carregant = false; demanat = ''; gira(false); espera(false); miraVersio(); });
 }
 // 4.1: sense connexió, dit clar i amb l'hora de les dades
 function senseXarxa(why) {
@@ -4030,7 +4190,7 @@ function config(err) {
     post({k: CLAU, f: 'dades', u: location.origin + location.pathname, dv: dispositiu(), dn: nomAparell()}, 120000).then(function(j){
       if (j.error === 'clau') { bt.disabled = false; pr.innerHTML = '<span class="er">L\'adreça és correcta, però la clau no. Torna-la a copiar d\'enllacApp.</span>'; return; }
       if (j.error) { bt.disabled = false; pr.innerHTML = '<span class="er">L\'script ha respost: ' + escH(j.error) + '</span>'; return; }
-      L.set('uab_url', URLA); L.set('uab_k', CLAU); L.del('uab_k2'); L.del('uab_k2t'); foraClau = false; L.set('uab_d', JSON.stringify(j)); ultim = Date.now();
+      L.set('uab_url', URLA); L.set('uab_k', CLAU); L.del('uab_k2'); L.del('uab_k2t'); tdOblida(); foraClau = false; L.set('uab_d', JSON.stringify(j)); ultim = Date.now();
       try { history.replaceState(null, '', location.pathname); } catch (e) {}
       pinta(j); guardaSW();
     }).catch(function(e){ bt.disabled = false; var why = e && e.message === 'nojson' ? (/accounts\.google|ServiceLogin|Sign in|Inicia|Iniciar sesión/i.test(e.txt || '') ? 'Google demana iniciar sessió: selecciona «Quién tiene acceso: Cualquier usuario» a Gestionar implementaciones i crea una Nueva versión.' : /no se encontr|not found|función|function/i.test(e.txt || '') ? 'Aquesta adreça no és la de la implementació actual. Copia-la de nou de Gestionar implementaciones.' : 'L\'script ha respost amb un error (codi ' + (e.status || '?') + ').') : e && e.name === 'AbortError' ? 'S\'han superat els 2 minuts d\'espera. Executa provaApp a l\'script i torna-ho a provar.' : 'No s\'ha pogut connectar. Comprova l\'adreça i la connexió.';
