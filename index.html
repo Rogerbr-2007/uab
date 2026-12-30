@@ -3518,7 +3518,7 @@ function appClient() {
   function mlBadge() { var b = $('[data-tab=safata]'); if (!b) return; var e = b.querySelector('em'), n = mlViu() ? ML.l.filter(function (x) { return x.u; }).length : 0; n = Math.max(n, 0); if (!n) { if (e) e.remove(); return; } if (!e) { e = document.createElement('em'); b.appendChild(e); } e.textContent = n > 99 ? '99+' : n; }
   function mlPinta() {
     var box = $('[data-mll]'), fb = $('[data-mlf]'); if (!box) return; mlBadge(); $('.ap-mlq').hidden = $('[data-mltop] [data-mlcat]').hidden = !mlViu();
-    if (!mlViu()) { fb.innerHTML = ''; box.innerHTML = '<section class="ap-c"><div class="ap-r"><span class="gi">' + gi('mail', 0, 'var(--acc)', 24) + '</span><div class="x"><b>Falta un permís</b><small>Per llegir aquí el correu de la UAB, l\'script s\'ha d\'enganxar una vegada. Els passos són a la guia «UAB automàtic».</small></div></div></section>'; return; }
+    if (!mlViu()) { fb.innerHTML = ''; box.innerHTML = '<section class="ap-c"><div class="ap-r"><span class="gi">' + gi('mail', 0, 'var(--acc)', 24) + '</span><div class="x"><b>Encara respon l\'script antic</b><small>Ara respon la versió ' + esc((window.__apJ || {}).sv || '?') + ' i cal la 6.0 o més nova. Enganxa l\'script nou i, a «Gestiona les implementacions», tria «Versió nova». Els passos són a la guia.</small></div></div></section>'; return; }
     var sg = []; ML.l.forEach(function (x) { var s = mlSg(x); if (s && sg.indexOf(s) < 0) sg.push(s); }); sg.sort();
     fb.innerHTML = [['', 'Tot'], ['u', 'Per llegir'], ['f', 'Favorits']].concat(ML.cats.map(function (c) { return ['c:' + c, c]; }), sg.map(function (s) { return ['s:' + s, s]; })).map(function (x) { var on = MLF.f === x[0]; return '<button type="button" data-mlfb="' + esc(x[0]) + '" aria-pressed="' + on + '"' + (on ? ' class="on"' : '') + '>' + esc(x[1]) + '</button>'; }).join('');
     var g0 = '', l = ML.l.filter(mlPassa).sort(function (a, b) { return b.d - a.d; }), h = '';
@@ -3539,7 +3539,7 @@ function appClient() {
     var ult = r.l.length ? r.l[r.l.length - 1].d : 0; ML.l = ML.l.filter(function (x) { return !hi[x.i] && !(pur && !o.des && (!r.mes || x.d >= ult)); }).concat(r.l).sort(function (a, b) { return b.d - a.d; }).slice(0, 600); ML.cats = r.cats || []; ML.nu = r.nu || 0; ML.er = ''; ML.t = Date.now();
     if (q0 === MLF.q && f0 === MLF.f) { MLF.mes = r.mes ? 1 : 0; MLF.n = o.des + r.l.length; } mlDesa(); mlPinta();
   }
-  function mlErr(er, calla) { var m = String(er || ''); ML.er = ML.l.length ? '' : (navigator.onLine === false ? 'Sense connexió' : m || 'Torna-ho a provar d\'aquí a una estona'); mlPinta(); if (!calla && ML.l.length) toast('No s\'ha pogut llegir el correu: ' + (m || 'sense resposta')); }
+  function mlErr(er, calla) { var m = String(er || ''); ML.er = ML.l.length ? '' : (navigator.onLine === false ? 'Sense connexió' : /permis|autoritz|autoriz|authoriz|scope/i.test(m) ? 'Falta el permís del Gmail. A l\'script, executa la funció «permisCorreu».' : m || 'Torna-ho a provar d\'aquí a una estona'); mlPinta(); if (!calla && ML.l.length) toast('No s\'ha pogut llegir el correu: ' + (m || 'sense resposta')); }
   function mlObj(i) { return ML.l.filter(function (x) { return x.i === i; })[0]; }
   function mlMarca(i, v, marca) { var x = mlObj(i); if (!x) return; var ab = {}; Object.keys(v).forEach(function (k) { ab[k] = x[k]; x[k] = v[k]; }); var P = window.__apMlP = window.__apMlP || {}; P[i] = { t: Date.now(), v: Object.assign({}, (P[i] || {}).v, v) }; if (v.c) v.c.forEach(function (c) { if (ML.cats.indexOf(c) < 0) ML.cats.push(c); }); ML.cats.sort(); mlDesa(); mlPinta(); if (marca === false) return;
     tuRun('safata', ['marca', i, v], null, function (er) { delete P[i]; var y = window.__apC.mlObj(i); if (y) Object.assign(y, ab); window.__apC.mlDesa(); window.__apC.mlPinta(); window.apToast('No s\'ha desat: ' + perQue(er), 'Torna-hi', function () { window.__apC.mlMarca(i, v); }); }); }
@@ -3871,7 +3871,7 @@ function appClient() {
 
 </script>
 <script>
-var APP_VER = '6.0', APP_NOTA = 'Safata: el correu de la UAB'; window.APP_VER = APP_VER; window.APP_NOTA = APP_NOTA;
+var APP_VER = '6.0.1', APP_NOTA = 'Safata: el correu de la UAB'; window.APP_VER = APP_VER; window.APP_NOTA = APP_NOTA;
 var L = {get:function(k){try{return localStorage.getItem(k)}catch(e){return null}}, set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
 var URLA = L.get('uab_url'), CLAU = L.get('uab_k');
 // Línia de progrés: surt si fa més de 150 ms que hi ha feina. Si passa de 10 s, ho diu un cop
