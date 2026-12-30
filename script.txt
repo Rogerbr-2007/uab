@@ -18,7 +18,7 @@ const ICS_URL = 'ENGANXA AQUÍ L\'ENLLAÇ DEL CAMPUS VIRTUAL';
 // =====================================================
 const WEB_ = 'https://rogerbr-2007.github.io/uab/';   // l'única adreça d'on es pot baixar una versió nova
 const BASE_ = 1;                                       // contracte entre carregador i nucli (vegeu tools/ACTUALITZA.md)
-const INT_V_ = '4.7';                                // versió del nucli enganxat (la posa tools/build.py)
+const INT_V_ = '5.0';                                // versió del nucli enganxat (la posa tools/build.py)
 const PERMISOS_ = ["CalendarApp", "DocumentApp", "DriveApp", "MailApp", "ScriptApp", "Session", "SpreadsheetApp", "Tasks", "UrlFetchApp"];                        // serveis de Google que ja té concedits aquest script (els posa tools/build.py)
 const V_OK_ = /^\d{1,3}\.\d{1,3}(\.\d{1,3})?$/, SHA_OK_ = /^[0-9a-f]{64}$/;
 const MIDA_MAX_ = 1500000;                             // caràcters del text baixat; avui en fa uns 330.000
@@ -372,7 +372,7 @@ function cadaHora() {
   if (p0.getProperty('cronoPend') || h % 6 === 0) { if (executa('cronograma', sincronitzaCronograma)) p0.deleteProperty('cronoPend'); }
   let totT = null; executa('fetes', () => { totT = sincronitzaFetes(); });
   // Ronda 9: amb la mateixa llista que s'acaba de llegir, sense cap altra lectura
-  if (totT) { executa('repeticions', () => revisaSeries(totT, 20000)); executa('esperes', () => tornaEsperes(totT)); }
+  if (totT) { executa('repeticions', () => revisaSeries(totT, 20000)); executa('esperes', () => tornaEsperes(totT)); executa('diaTasques', () => tasquesVencen(totT)); }
   if (queda()) executa('fetesCalendari', apagaFetesCalendari);
   executa('fetesTasks', amagaFetesTasks);
   executa('avisosSep', avisosSep);
@@ -551,7 +551,7 @@ function creaTasca(ev, mode) {
   const term = ev.getStartTime();
   if (term < new Date() && mode !== 'feta') return;
   const ll = llistaId(), subs = subtasques();
-  const nova = { title: ev.getTitle(), notes: notesTasca(term, ev.getTag('cat')), due: due(subs.length ? term : abans(term, 3)) };
+  const nova = { title: ev.getTitle(), notes: notesTasca(term, ev.getTag('cat')), due: diaVenc(ev) };
   // Si l'script s'havia tallat just després de fer-la, ja hi és: no se'n fa una altra
   const main = (mode === 'torna' && totes(false).find(t => t.title === nova.title && String(t.notes || '') === nova.notes && !t.parent && t.status !== 'completed')) || Tasks.Tasks.insert(mode === 'feta' ? Object.assign(nova, { status: 'completed' }) : nova, ll);
   amagDia(ev, nova.due);
@@ -563,12 +563,31 @@ function creaTasca(ev, mode) {
   });
   props().setProperty(k, main.id);
 }
+// 5.0. El dia d'una tasca d'entrega és el dia que venç. Un tancament a les 0:00 és la mitjanit del dia abans, com a l'app
+function diaVenc(ev) { const t = ev.getStartTime(); return due(mitjanit(ev).tn ? new Date(t.getTime() - 60000) : t); }
+// Les que ja hi eren (fins a la 4.7, tres dies abans) passen al dia que venç, només si encara tenen la data que els va posar l'script (amagAuto). Només se'n canvia la data.
+// Es mira cada hora: també val per a les que hagi fet una versió anterior en tornar enrere. «tm», mentre es fa: si es talla a mitges, l'hora següent s'acaba
+function tasquesVencen(tot) {
+  const cal = calendari(C('Calendari del Campus')); if (!cal) return 0;
+  const P = props().getProperties(), m = {}, A = amagats(), S = series(), NO = revLl('revNo', {}), ara = new Date(); let n = 0; tot.forEach(t => { m[t.id] = t; });
+  const viva = (t, e) => t.status !== 'completed' && !t.parent && t.due && !esperaDe(t) && !S.some(r => r.i === t.id || r.p === t.id) && !NO[curt('D|t|' + t.id)] && amagAuto(t, e);
+  cal.getEvents(ara, new Date(ara.getTime() + 400 * 864e5)).forEach(e => {
+    const u = e.getTag('uid'), id = u && P['t_' + u], t = id && id !== '1' && m[id]; if (!t || t.status === 'completed' || esAmag(e, A)) return;
+    const nou = diaVenc(e), y = nou.slice(0, 10), d = String(t.due || '').slice(0, 10);
+    if (d === y) { if (e.getTag('tm') === y) { e.setTag('td', y); e.deleteTag('tm'); } return; }
+    if (e.getTag('td') === y || !viva(t, e)) return;
+    const f = miraTasca(id); if (!f.t || String(f.t.due || '').slice(0, 10) !== d || !viva(f.t, e)) return;   // la llista pot ser de fa una estona
+    e.setTag('tm', y); Tasks.Tasks.patch({ due: nou }, llistaId(), id); e.setTag('td', y); e.deleteTag('tm'); t.due = nou; n++;
+  });
+  if (n) try { oblidaApp(); } catch (e) {}
+  return n;
+}
 function actualitzaTasca(uid, ev) {
   const id = props().getProperty('t_' + uid);
   if (!id || id === '1') return;
   const ll = llistaId(), term = ev.getStartTime(), subs = subtasques();
   try {
-    Tasks.Tasks.patch({ title: ev.getTitle(), notes: notesTasca(term, ev.getTag('cat')) + '\nData canviada pel professor el ' + fmt(new Date(), 'dd/MM'), due: due(subs.length ? term : abans(term, 3)) }, ll, id); amagDia(ev, due(abans(term, 3)));
+    Tasks.Tasks.patch({ title: ev.getTitle(), notes: notesTasca(term, ev.getTag('cat')) + '\nData canviada pel professor el ' + fmt(new Date(), 'dd/MM'), due: diaVenc(ev) }, ll, id); amagDia(ev, diaVenc(ev));
     if (term > new Date() && tancades2().some(x => x[0] === id && x[1] === 'x')) { desaTancades(tancades2().filter(x => x[0] !== id)); Tasks.Tasks.patch({ status: 'needsAction', completed: null }, ll, id); }   // han allargat el termini: torna a estar oberta
     totes(true).filter(s => s.parent === id).forEach(s => {
       const c = subs.find(x => x.nom === s.title);
@@ -995,7 +1014,8 @@ function dadesVespre(dema, ref) {
   const evs = esdeveniments(calsDia(), dema, mesD(dema, 1)).filter(x => !x.e.getTag('obre'));
   const vius = evs.filter(x => tipus(x) !== 'Campus Virtual' && tipus(x) !== 'Estudi' && !x.e.isAllDayEvent());
   const p = vius[0], avui = ymd(new Date());
-  const preparar = tasquesFins(ymd(dema), ref).slice(0, 6).map(t => {
+  const seves = {}; evs.forEach(x => { if (tipus(x) === 'Campus Virtual') seves[tascaDe(x.e)] = 1; });   // l'entrega de demà ja hi és: la seva tasca no es repeteix
+  const preparar = tasquesFins(ymd(dema), ref).filter(t => !seves[t.id]).slice(0, 6).map(t => {
     const d = t.due.slice(0, 10);
     return { titol: t.etiqueta, nota: d < avui && t.obert ? 'Encara es pot entregar' : d < avui ? 'Endarrerida' : d === avui ? 'Per avui' : 'Per demà', roig: d < avui && !t.obert };
   });
@@ -1168,7 +1188,7 @@ function desaCau(c, k, js, seg, t0) { if (js.length < 95000 && Number(c.get('app
 function treuCaches() { try { CacheService.getScriptCache().put('appCanvi', String(Date.now()), 600); } catch (e) {} try { CacheService.getScriptCache().removeAll(['appLent', 'appTot', 'appSet']); } catch (e) {} }
 // Quan canvies alguna cosa (full, accions de l'app…) apuntem l'hora: així l'app sap que ha de tornar a llegir
 function oblidaApp() { treuCaches(); try { props().setProperty('dVer', String(Date.now())); } catch (e) {} }
-const VERSIO_SCRIPT = '4.7';
+const VERSIO_SCRIPT = '5.0';
 function resum(txt) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, txt, Utilities.Charset.UTF_8)); }
 // Càrrega intel·ligent: l'app diu de quan són les seves dades. Si des d'aleshores no ha canviat res, responem «igual».
 // Mira poques coses i ràpides: el dia, la versió, l'hora de l'últim canvi apuntat i si hi ha cap tasca tocada.
@@ -3824,15 +3844,12 @@ function horaDues(f, classes) {
   for (let i = 0; i < 12; i++) { const c = classes.filter(x => x[0] < d.getTime() + 35 * 6e4 && x[1] > d.getTime())[0]; if (!c) break; d = nit(new Date(c[0] - 35 * 6e4)); }
   return d.getTime();
 }
-// Quant falta, dit amb paraules i sempre amb el dia: l'avís es pot llegir més tard
-function quedaTxt(f) {
-  const d = new Date(f), m = Math.max(0, f - Date.now()) / 6e4, n = Math.max(0, diesEntre(new Date(), d)), hr = ' a les ' + fmt(d, 'H:mm'), dia = n === 0 ? 'avui' : n === 1 ? 'demà' : diaCurt(d);
-  if (fmt(d, 'H:mm') === '0:00') return (m < 390 ? 'd\'aquí a ' + (m < 50 ? Math.max(1, Math.round(m)) + ' minuts' : Math.round(m / 60) <= 1 ? 'una hora' : Math.round(m / 60) + ' hores') + ' · ' : '') + diaCurt(d) + ' a les 0:00, ' + nitTxt(ymd(d));
-  if (m < 50) return 'd\'aquí a ' + Math.max(1, Math.round(m)) + ' minuts · ' + dia + hr;
-  if (m < 390) { const h = Math.max(1, Math.round(m / 60)); return 'd\'aquí a ' + (m > 75 && m < 105 ? 'una hora i mitja' : h === 1 ? 'una hora' : h + ' hores') + ' · ' + dia + hr; }
-  return n < 2 ? dia + hr : quedenDies(n) + ' · ' + dia + hr;
+// El text d'un avís: el dia i l'hora. «Avui, 23:59» · «Dl 8 març, 23:59»
+function diaAvis(f, senseHora) {
+  const d = new Date(f), n = diesEntre(new Date(), d), y = ymd(d), t = n === 0 ? 'avui' : n === 1 ? 'demà' : DIES_CURTS[(+fmt(d, 'u')) - 1] + ' ' + (+y.slice(8)) + ' ' + MESOS_C_AV[+y.slice(5, 7) - 1], h = senseHora ? '' : fmt(d, 'H:mm');
+  return t.charAt(0).toUpperCase() + t.slice(1) + (h ? ', ' + h : '') + (h === '0:00' ? ' (' + nitTxt(y) + ')' : '');
 }
-function quedenDies(n) { return n <= 0 ? 'avui' : n === 1 ? 'demà' : 'd\'aquí a ' + (n === 7 ? 'una setmana' : n === 14 ? 'dues setmanes' : n + ' dies'); }
+const MESOS_C_AV = ['gen.', 'febr.', 'març', 'abr.', 'maig', 'juny', 'jul.', 'ag.', 'set.', 'oct.', 'nov.', 'des.'];
 // Tasques per fer, i fins quan esperen (buit si no). Una entrega que espera fins després del termini no s'avisa
 function pendentsSet() { try { return new Map(totes(false).filter(t => t.status !== 'completed').map(t => { const e = esperaDe(t); return [t.id, e ? e.y : '']; })); } catch (e) { return null; } }
 function calAvisar(pd, id, f) { return !id || !pd || pd.has(id) && !(pd.get(id) > ymd(new Date(f))); }
@@ -3886,7 +3903,6 @@ function miraAvisos(L) {
   const m = l.length ? l : vius; tocaTots(ds, (Math.max.apply(null, m.map(x => x.x)) - t) / 1000, m.some(x => 'epa'.indexOf(x.k) >= 0));
   return l.length;
 }
-function quanAvis(ms) { const d = new Date(ms); return quanFalta(d) + ' a les ' + fmt(d, 'H:mm'); }
 // El que l'aparell ha d'ensenyar: només el que encara no ha vist (q), agrupat. No hi surt res del que ja s'ha entregat, ha vençut o s'ha vist a l'app
 function avisos(dv, q) {
   dvBo(dv); const s = pushL().filter(x => x.d === dv)[0]; if (!s) throw new Error('aparell');
@@ -3895,11 +3911,12 @@ function avisos(dv, q) {
   if (nous('e')) { const pd = pendentsSet(); v = v.filter(x => x.k !== 'e' || calAvisar(pd, x.u, x.x)); }
   if (nous('a')) { const vs = llegeix('campVist'); v = v.filter(x => x.k !== 'a' || vs.indexOf(x.i) < 0); }
   // Entregues i proves: només el que és nou per a aquest aparell, un cop cada cosa (l'últim pas) i amb el termini d'ara. Cada cosa té la seva etiqueta (tg): un pas nou treu l'avís d'abans
-  const nous1 = k => { const m = {}; v.filter(x => x.k === k && x.q > vist0).sort((a, b) => a.q - b.q).forEach(x => { const c1 = clauAv(x.i) || x.i, z = pas[c1]; if (!z || z[0] === (k === 'e' ? Math.floor(x.x / 6e4) : DIA0(ymd(new Date(x.x))))) m[c1] = Object.assign({ c: c1 }, x); }); return Object.keys(m).map(c1 => m[c1]).sort((a, b) => a.x - b.x); }, tg = (p, l) => p + ':' + (l.length === 1 ? l[0].c : 'g' + curt(l.map(x => x.c).sort().join()));
-  { const l = nous1('e'); if (l.length) out.push({ g: 'ent', tg: tg('ent', l), t: l.length === 1 ? l[0].t : l.length + (l.every(x => x.x < t + 36 * 36e5) ? ' entregues imminents' : ' entregues pendents'), b: l.length === 1 ? 'Venç ' + quedaTxt(l[0].x) : l.slice(0, 6).map(x => x.t + ' · ' + quedaTxt(x.x)).join('\n') + (l.length > 6 ? '\ni ' + (l.length - 6) + ' més' : ''), v: 'ent', l: l.map(x => ({ c: x.c, u: x.u || '', t: x.t, b: 'Venç ' + quedaTxt(x.x), x: x.x })) }); }
-  { const l = nous1('p'), Q = x => { const n = diesEntre(new Date(), new Date(x.x)), q = quedenDies(n); return [q.charAt(0).toUpperCase() + q.slice(1), [n < 2 ? '' : diaCurt(new Date(x.x)), x.l].filter(String).join(' · ')]; };
-    if (l.length) out.push({ g: 'proves', tg: tg('proves', l), t: l.length === 1 ? Q(l[0])[0] + ': ' + l[0].t : l.length + ' proves properes', b: l.map(x => l.length > 1 ? [x.t].concat(Q(x)).filter(String).join(' · ') : Q(x)[1]).join('\n'), v: 'proves', l: l.map(x => ({ c: x.c, t: x.t, b: Q(x).filter(String).join(' · '), x: x.x })) }); }
-  if (nous('a')) { const l = gr('a'); out.push({ g: 'aula', t: l.length === 1 ? 'Canvi d\'aula: ' + l[0].t : l.length + ' canvis d\'aula', b: l.map(x => (l.length > 1 ? x.t + ' · ' : '') + quanAvis(x.x) + ': ' + x.l).join('\n'), v: 'camp', l: l.map(x => ({ i: x.i, x: x.x })) }); }
+  const nous1 = k => { const m = {}; v.filter(x => x.k === k && x.q > vist0).sort((a, b) => a.q - b.q).forEach(x => { const c1 = clauAv(x.i) || x.i, z = pas[c1]; if (!z || z[0] === (k === 'e' ? Math.floor(x.x / 6e4) : DIA0(ymd(new Date(x.x))))) m[c1] = Object.assign({ c: c1 }, x); }); return Object.keys(m).map(c1 => m[c1]).sort((a, b) => a.x - b.x); };
+  // 5.0: un avís per a cada cosa. El títol és el de la cosa; el text, el dia i l'hora (i el lloc, si en té). s: la sigla, per a la icona
+  const sgA = t => sgSegur(t) || '', un = (g, etq, t, b, v, l) => out.push({ g: g, tg: etq, t: t, b: b, v: v, s: sgA(t), l: [l] });
+  nous1('e').forEach(x => { const b = diaAvis(x.x); un('ent', 'ent:' + x.c, x.t, b, 'ent', { c: x.c, u: x.u || '', t: x.t, b: b, x: x.x }); });
+  nous1('p').forEach(x => { const m = String(x.l || '').match(/^a les (\d{1,2}:\d\d)(?: · )?(.*)$/), b = diaAvis(x.x, true) + (m ? ', ' + m[1] : '') + ((m ? m[2] : x.l) ? ' · ' + (m ? m[2] : x.l) : ''); un('proves', 'proves:' + x.c, x.t, b, 'proves', { c: x.c, t: x.t, b: b, x: x.x }); });
+  if (nous('a')) gr('a').filter(x => x.q > vist0).forEach(x => un('aula', 'aula:' + curt(x.i), x.t, 'Canvi d\'aula · ' + diaAvis(x.x) + ' · ' + x.l, 'camp', { i: x.i, x: x.x }));
   ['d', 'm'].forEach(k => { if (nous(k)) { const x = gr(k).pop(); out.push({ g: 'resum', t: x.t, b: x.l, v: '' }); } });
   if (prova) out.push({ g: 'prova', t: 'UniPla', b: 'Els avisos funcionen en aquest aparell.', v: '' });
   return { l: out, q: u, pr: prova };
@@ -3971,7 +3988,7 @@ function treuAvisos() {
 //   · 3 traient-la · 5 tornant-la. text: resum del títol, la data i la descripció del Campus quan es va amagar
 // «campH»: {clau: el mateix resum, de l'última lectura}. Així, si canvia entre que es descarta i la lectura següent, també es veu
 // «amagS»: suggeriments, refets a cada lectura: {clau: [n (per la nota) | m (la mateixa), quina, dia]} · «campLl»: [hora de l'última lectura bona, data més llunyana que portava]
-// Etiquetes: v1 «lectura d'abans|primera vegada que surt» (la d'abans, 0 si no és segur que no hi era) · vr, recordatoris que tenia (com «rap»; n = cap) · td, dia de la tasca si no era tres dies abans · agp, per quina s'ha amagat sola
+// Etiquetes: v1 «lectura d'abans|primera vegada que surt» (la d'abans, 0 si no és segur que no hi era) · vr, recordatoris que tenia (com «rap»; n = cap) · td, dia que l'script ha posat a la tasca (sense etiqueta: tres dies abans, fins a la 4.7) · tm, el que hi està posant · agp, per quina s'ha amagat sola
 // =====================================================
 function amagTot() { try { const o = JSON.parse(props().getProperty('amag') || '{}'), r = {}; if (o && typeof o === 'object') Object.keys(o).forEach(k => { const x = o[k]; if (Array.isArray(x) && Number(x[0]) > 0) r[k] = [Number(x[0]), Number(x[1]) || 0, Number(x[2]) || 0, String(x[3] || '')]; }); return r; } catch (e) { return {}; } }
 function amagats() { const T = amagTot(), r = {}; Object.keys(T).forEach(k => { if (T[k][2] === 1 || T[k][2] === 2) r[k] = T[k][2]; }); return r; }
@@ -3993,11 +4010,17 @@ function amagTasques() {
   return t => !!(m[t.id] || (t.parent && m[t.parent])) || hi(t);
 }
 function amagDia(ev, d) { const y = d.slice(0, 10); if (y !== due(new Date(ev.getStartTime().getTime() - 3 * 864e5)).slice(0, 10)) ev.setTag('td', y); else if (ev.getTag('td')) ev.deleteTag('td'); }
+// La data de la tasca és la que hi va posar l'script? Amb «td», aquella i cap altra. Sense (feta abans de la 4.7), tres dies abans o, si ja havien passat, el dia que es va crear o que va canviar
+function amagAuto(t, ev) {
+  const d = String(t.due || '').slice(0, 10), td = ev.getTag('td'), tm = ev.getTag('tm'), canvi = String(t.notes || '').match(/\nData canviada pel professor el (\d\d)\/(\d\d)\s*$/), d3 = due(new Date(ev.getStartTime().getTime() - 3 * 864e5)).slice(0, 10);
+  if (td || tm) return !!d && (d === td || d === tm || (!td && d === d3));
+  return d === d3 || (d > d3 && (d === ymd(ev.getDateCreated()) || !!(canvi && d.slice(5) === canvi[2] + '-' + canvi[1])));
+}
 // La tasca és tal com la va deixar l'script? Davant del dubte, no (i es queda)
 function amagIntacta(t, ev) {
-  const term = ev.getStartTime(), net = n => String(n || '').replace(/\nCarpeta: https:\/\/\S+/, '').trim(), canvi = String(t.notes || '').match(/\nData canviada pel professor el (\d\d)\/(\d\d)\s*$/), d = String(t.due || '').slice(0, 10), d3 = due(new Date(term.getTime() - 3 * 864e5)).slice(0, 10), cre = ymd(ev.getDateCreated());
+  const term = ev.getStartTime(), net = n => String(n || '').replace(/\nCarpeta: https:\/\/\S+/, '').trim(), canvi = String(t.notes || '').match(/\nData canviada pel professor el (\d\d)\/(\d\d)\s*$/);
   if (t.parent || t.status === 'completed' || t.title !== ev.getTitle() || net(canvi ? t.notes.slice(0, canvi.index) : t.notes) !== net(notesTasca(term, ev.getTag('cat')))) return false;
-  if (!(d === d3 || (ev.getTag('td') && d === ev.getTag('td')) || (d > d3 && (d === cre || (canvi && d.slice(5) === canvi[2] + '-' + canvi[1]))))) return false;
+  if (!amagAuto(t, ev)) return false;
   return !series().some(r => r.i === t.id || r.p === t.id) && !totes(true).some(x => x.parent === t.id);
 }
 // La tasca de Google d'una amagada: si l'havia fet l'script i ningú no l'ha tocada, se'n va; si no, es queda. No es marca mai com a feta

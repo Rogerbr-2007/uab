@@ -1,4 +1,4 @@
-const C = 'uab-v47', F = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'sc-tasca.png', 'sc-agenda.png', 'sc-entregues.png', 'sc-proves.png', 'figtree-400.woff2', 'figtree-600.woff2'];
+const C = 'uab-v50', F = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'sc-tasca.png', 'sc-agenda.png', 'sc-entregues.png', 'sc-proves.png', 'figtree-400.woff2', 'figtree-600.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(F))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x !== 'uab-priv').map(x => caches.delete(x))))); self.clients.claim(); });
 // Només la pàgina de l'app; les dades sempre van a l'script
@@ -31,7 +31,19 @@ function crida(cfg, f, a, ms) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
   return fetch(cfg.u, { method: 'POST', body: JSON.stringify({ k: cfg.k, f: f, a: a }), credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: ctl.signal }).then(r => r.json()).finally(() => clearTimeout(t));
 }
-const mostra = (g, t, b, o) => self.registration.showNotification(t, Object.assign({ body: b, tag: g, renotify: true, icon: 'icon-192.png', badge: 'badge-96.png', lang: 'ca' }, o, { data: Object.assign({ g: g, t: Date.now(), v: '' }, o && o.data) }));
+// La icona: un cercle del color de l'assignatura amb la sigla. Es dibuixa aquí (l'app en deixa els colors a «cols»): cap fitxer ni cap petició. Si no es pot, la de l'app
+const ICO = {};
+async function icona(sg) {
+  sg = String(sg || '').replace(/[^0-9A-Za-zÀ-ÿ]/g, '').slice(0, 6); if (!sg || typeof OffscreenCanvas === 'undefined') return 'icon-192.png';
+  try {
+    const c = (await llegeix('cols') || {})[sg.toUpperCase()], col = /^#[0-9a-f]{6}$/i.test(c) ? c : '#0b7a4b', k = sg + col; if (ICO[k]) return ICO[k];
+    const v = new OffscreenCanvas(192, 192), x = v.getContext('2d'); x.fillStyle = col; x.beginPath(); x.arc(96, 96, 96, 0, 7); x.fill();
+    let m = 84; const f = () => { x.font = '700 ' + m + 'px Roboto, "Helvetica Neue", Arial, sans-serif'; }; f(); while (m > 30 && x.measureText(sg).width > 148) { m -= 2; f(); }
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText(sg, 96, 96 + m * .36);
+    const b = new Uint8Array(await (await v.convertToBlob({ type: 'image/png' })).arrayBuffer()); let t = ''; b.forEach(n => { t += String.fromCharCode(n); }); return ICO[k] = 'data:image/png;base64,' + btoa(t);
+  } catch (e) { return 'icon-192.png'; }
+}
+const mostra = async (g, t, b, o) => self.registration.showNotification(t, Object.assign({ body: b, tag: g, renotify: true, icon: await icona(o && o.data && o.data.s), badge: 'badge-96.png', lang: 'ca' }, o, { data: Object.assign({ g: g, t: Date.now(), v: '' }, o && o.data) }));
 const finestres = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
 const diu = m => finestres().then(l => l.forEach(w => w.postMessage(m)));
 // Un pas nou d'una entrega o prova treu l'avís d'abans de la mateixa cosa, també si anava amb d'altres: les altres s'hi queden, sense tornar a sonar
@@ -57,8 +69,11 @@ async function toc() {
     await mostra('res', 'UniPla', 'No hi ha cap element pendent.', { silent: true, renotify: false });
     await new Promise(ok => setTimeout(ok, 4000)); return self.registration.getNotifications({ tag: 'res' }).then(n => n.forEach(x => x.close()));
   }
-  for (const x of l) await mostra(typeof x.tg === 'string' && x.tg ? x.tg.slice(0, 80) : x.g, x.t.slice(0, 160), String(x.b || '').slice(0, 900), { data: { g: x.g, v: String(x.v || ''), l: Array.isArray(x.l) ? x.l : null }, actions: x.g === 'ent' && x.l && x.l.length === 1 && x.l[0].u ? ACC_ENT : [] });
-  await treuVells(l);
+  // Un script d'abans de la 5.0 encara els agrupa: aquí se separen, un per a cada cosa
+  const un = l.flatMap(x => (x.g === 'ent' || x.g === 'proves') && Array.isArray(x.l) && x.l.length && x.l.every(y => y && y.t && y.b) && (x.l.length > 1 || !x.s) ? x.l.map(y => ({ g: x.g, tg: y.c ? x.g + ':' + y.c : x.tg, t: String(y.t), b: String(y.b).replace(/^Venç (.)/, (z, a) => a.toUpperCase()), v: x.v, l: [y] })) : [x]);
+  un.forEach(x => { if (x.s === undefined && x.l && x.g !== 'aula') x.s = String(x.t).split(/ [·–-] /).length > 1 ? String(x.t).split(/ [·–-] /)[0] : ''; });
+  for (const x of un) await mostra(typeof x.tg === 'string' && x.tg ? x.tg.slice(0, 80) : x.g, x.t.slice(0, 160), String(x.b || '').slice(0, 900), { data: { g: x.g, v: String(x.v || ''), s: String(x.s || ''), l: Array.isArray(x.l) ? x.l : null }, actions: x.g === 'ent' && x.l && x.l.length === 1 && x.l[0].u ? ACC_ENT : [] });
+  await treuVells(un);
   (await self.registration.getNotifications({ tag: 'gen' })).forEach(n => n.close());
   await desa('avq', r.ok.q);
   await crida(cfg, 'avisosOk', [cfg.d, r.ok.q, r.ok.pr ? 1 : 0], 15000).then(o => { if (o && o.ok && r.ok.pr) return diu({ ap: 'prova' }); }).catch(() => {});
