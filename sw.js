@@ -1,4 +1,4 @@
-const C = 'uab-v68', F = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'av-correu.png', 'av-ent.png', 'av-proves.png', 'av-aula.png', 'av-resum.png', 'bd-correu.png', 'bd-ent.png', 'bd-proves.png', 'bd-aula.png', 'bd-resum.png', 'sc-tasca.png', 'sc-agenda.png', 'sc-entregues.png', 'sc-proves.png', 'figtree-400.woff2', 'figtree-600.woff2'];
+const C = 'uab-v69', F = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'av-correu.png', 'av-ent.png', 'av-proves.png', 'av-aula.png', 'av-resum.png', 'bd-correu.png', 'bd-ent.png', 'bd-proves.png', 'bd-aula.png', 'bd-resum.png', 'sc-tasca.png', 'sc-agenda.png', 'sc-entregues.png', 'sc-proves.png', 'figtree-400.woff2', 'figtree-600.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(F))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x !== 'uab-priv').map(x => caches.delete(x))))); self.clients.claim(); });
 // Només la pàgina de l'app; les dades sempre van a l'script
@@ -45,7 +45,13 @@ async function icona(sg, g) {
     const b = new Uint8Array(await (await v.convertToBlob({ type: 'image/png' })).arrayBuffer()); let t = ''; b.forEach(n => { t += String.fromCharCode(n); }); return ICO[k] = 'data:image/png;base64,' + btoa(t);
   } catch (e) { return 'icon-192.png'; }
 }
-const mostra = async (g, t, b, o) => self.registration.showNotification(t, Object.assign({ body: b, tag: g, renotify: true, icon: await icona(o && o.data && o.data.s, (o && o.data && o.data.g) || g), badge: tip((o && o.data && o.data.g) || g) ? 'bd-' + tip((o && o.data && o.data.g) || g) + '.png' : 'badge-96.png', lang: 'ca' }, o, { data: Object.assign({ g: g, t: Date.now(), v: '' }, o && o.data) }));
+// 6.3: les imatges d'un avís surten de la còpia del mòbil. Si s'haguessin de baixar i no hi ha cobertura, l'Android hi posa el logo del Chrome
+const IMG = {};
+async function imatge(n) {
+  if (!/^[a-z0-9-]+\.png$/.test(n)) return n; if (IMG[n]) return IMG[n];
+  try { const r = await caches.match(n); if (!r || !r.ok) return n; const b = new Uint8Array(await r.arrayBuffer()); let t = ''; b.forEach(x => { t += String.fromCharCode(x); }); return IMG[n] = 'data:image/png;base64,' + btoa(t); } catch (e) { return n; }
+}
+const mostra = async (g, t, b, o) => self.registration.showNotification(t, Object.assign({ body: b, tag: g, renotify: true, icon: await imatge(await icona(o && o.data && o.data.s, (o && o.data && o.data.g) || g)), badge: await imatge(tip((o && o.data && o.data.g) || g) ? 'bd-' + tip((o && o.data && o.data.g) || g) + '.png' : 'badge-96.png'), lang: 'ca' }, o, { data: Object.assign({ g: g, t: Date.now(), v: '' }, o && o.data) }));
 const finestres = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
 const diu = m => finestres().then(l => l.forEach(w => w.postMessage(m)));
 // Un pas nou d'una entrega o prova treu l'avís d'abans de la mateixa cosa, també si anava amb d'altres: les altres s'hi queden, sense tornar a sonar
